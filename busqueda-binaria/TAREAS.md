@@ -24,6 +24,25 @@ ahí. Esta tarea también trata de **cómo garantizar** esa monotonía.
 > las partidas coinciden hasta el 2.160 y difieren desde el 2.161. Al final, los jugadores están a
 > miles de unidades de distancia.
 
+## Reglas de tu carpeta
+
+- **Trabaja solo dentro de `busqueda-binaria/`.** No modifiques el `README.md`, `juego/LEEME.md`, el `.gitignore`
+  ni las carpetas de los demás. Si crees que algo común debería cambiar, díselo al grupo.
+- **Trabaja en tu rama `busqueda-binaria`**, nunca directamente en `main`.
+- **Entrega por pull request a `main`.** En la descripción, marca las tareas de este archivo que
+  completaste. Otro integrante lo revisa antes de fusionarlo.
+- **Antes de abrir el PR, revisa que solo cambiaste archivos de tu carpeta:**
+  ```
+  git diff --name-only main...HEAD
+  ```
+  Todas las rutas tienen que empezar por `busqueda-binaria/`.
+- Puedes marcar las casillas `- [ ]` → `- [x]` de este archivo a medida que avances: es parte de tu
+  carpeta.
+- **No subas nada que salga del disco** (JSON exportados, grabaciones, imágenes del juego): va en
+  `salida/`, que está ignorada.
+
+---
+
 ## Lo que vas a entregar
 
 ```
