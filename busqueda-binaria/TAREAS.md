@@ -78,16 +78,9 @@ busqueda-binaria/
   `https://github.com/Tutuma-jar/openpatterson_rust/tree/main/grabaciones`.
   Es una partida de 5.400 fotogramas (3 minutos) por el nivel `1_1`, con piloto automático, y recorre
   bastante mapa.
-- [ ] **0.5** openpatterson es un repositorio **privado**: necesitas que Pablo te dé acceso y haber
-  iniciado sesión en Git con tu cuenta de GitHub. Para que Cargo use esas credenciales, crea
-  `busqueda-binaria/.cargo/config.toml` con:
-  ```toml
-  [net]
-  git-fetch-with-cli = true
-  ```
-- [ ] **0.6** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+- [ ] **0.5** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
   de `busqueda-binaria/`. Las rutas como `salida/` son relativas a esa carpeta.
-- [ ] **0.7** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
+- [ ] **0.6** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 

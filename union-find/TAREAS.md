@@ -68,16 +68,9 @@ union-find/
   serde_json = "1"
   ```
 - [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** openpatterson es un repositorio **privado**: necesitas que Pablo te dé acceso y haber
-  iniciado sesión en Git con tu cuenta de GitHub. Para que Cargo use esas credenciales, crea
-  `union-find/.cargo/config.toml` con:
-  ```toml
-  [net]
-  git-fetch-with-cli = true
-  ```
-- [ ] **0.5** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+- [ ] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
   de `union-find/`. Las rutas como `salida/` son relativas a esa carpeta.
-- [ ] **0.6** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
+- [ ] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 

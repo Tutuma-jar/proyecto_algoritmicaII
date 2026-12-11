@@ -19,7 +19,7 @@ if (Test-Path (Join-Path $destino ".git")) {
     Write-Host "  $destino existe pero no es un repositorio git. Muevelo o borralo y vuelve a ejecutar."
     exit 1
 } else {
-    Write-Host "  Clonando en $destino (si te pide iniciar sesion en GitHub, acepta)..."
+    Write-Host "  Clonando en $destino..."
     git clone $url $destino
 }
 Write-Host "  Listo. Es solo para LEER: no lo modifiques."

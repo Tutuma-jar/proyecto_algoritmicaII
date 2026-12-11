@@ -64,7 +64,6 @@ bash preparar.sh
 El script hace tres cosas:
 1. **Clona openpatterson al lado de este repo**, en `../openpatterson_rust`, o lo actualiza si ya
    estaba. Esa copia es **solo para leer** el código del motor y usar sus grabaciones: no la modifiques.
-   Al clonarlo inicias sesión en GitHub, que es lo mismo que necesita Cargo para descargarlo.
 2. Comprueba que tienes Rust.
 3. Busca tu disco en `juego/` y te dice cómo definir `OPENPATTERSON_DISC`.
 
@@ -90,12 +89,6 @@ sim  = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "mai
 
 Ninguno de estos tres crates depende de la parte gráfica del motor (wgpu), así que compilan rápido.
 
-**openpatterson es un repositorio privado.** Para que Cargo pueda descargarlo:
-1. Pablo te tiene que dar acceso de lectura.
-2. Tienes que haber iniciado sesión en Git con tu cuenta de GitHub. Por ejemplo, haz un `git clone`
-   del repo una vez y acepta el inicio de sesión.
-3. En tu carpeta, crea `.cargo/config.toml` con `[net]` y `git-fetch-with-cli = true`, para que Cargo
-   use las credenciales de Git. Cada `TAREAS.md` lo explica en el bloque 0.
 Antes de presentar, cambien `branch = "main"` por `rev = "<hash>"` con el commit que usaron, para que
 nada cambie el día de la presentación.
 

@@ -20,7 +20,7 @@ elif [ -e "$destino" ]; then
     echo "  $destino existe pero no es un repositorio git. Muévelo o bórralo y vuelve a ejecutar."
     exit 1
 else
-    echo "  Clonando en $destino (si te pide iniciar sesión en GitHub, acepta)..."
+    echo "  Clonando en $destino..."
     git clone "$url" "$destino"
 fi
 echo "  Listo. Es solo para LEER: no lo modifiques."
