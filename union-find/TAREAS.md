@@ -2,6 +2,7 @@
 
 **Responsable:** _por asignar_
 **Rama:** `union-find`
+**Fecha de entrega:** _por definir_
 
 ## El problema
 
@@ -68,7 +69,16 @@ union-find/
   serde_json = "1"
   ```
 - [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** `cargo build` compila sin errores.
+- [ ] **0.4** openpatterson es un repositorio **privado**: necesitas que Pablo te dé acceso y haber
+  iniciado sesión en Git con tu cuenta de GitHub. Para que Cargo use esas credenciales, crea
+  `union-find/.cargo/config.toml` con:
+  ```toml
+  [net]
+  git-fetch-with-cli = true
+  ```
+- [ ] **0.5** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+  de `union-find/`. Las rutas como `salida/` son relativas a esa carpeta.
+- [ ] **0.6** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 
@@ -157,9 +167,27 @@ el algoritmo queda limpio y se puede explicar solo.
   - [ ] Con datos reales (test que se salta si no hay `OPENPATTERSON_DISC`): en cada zona de `1_1`,
     la suma de los tamaños de las islas es igual al número de triángulos de suelo.
 
+> **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
+> `#[cfg(test)] mod tests`, y no usan openpatterson. El test con **datos reales** sí lo usa, así que va
+> aparte, en `tests/datos_reales.rs`, y empieza así para saltarse cuando no hay disco:
+> ```rust
+> #[test]
+> fn con_el_nivel_1_1() {
+>     let Ok(ruta) = std::env::var("OPENPATTERSON_DISC") else {
+>         eprintln!("sin OPENPATTERSON_DISC: se salta");
+>         return;
+>     };
+>     let mut disco = disc::open_path(std::path::Path::new(&ruta)).unwrap();
+>     // ... usa union_find::... (tu algoritmo) sobre los datos del juego
+> }
+> ```
+
 ---
 
 ## Bloque C: demo visual
+
+La demo se abre con **doble clic** en `demo/index.html`: no necesita servidor ni instalar nada. Primero
+generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de la página.
 
 `demo/index.html`: una sola página con `<canvas>` y JavaScript sin librerías. Carga el JSON con un
 `<input type="file">`, porque abrir archivos locales con `fetch` falla al abrir la página con doble
@@ -200,6 +228,17 @@ Guion sugerido (10-12 diapositivas):
 
 - [ ] **D.1** Diapositivas en `presentacion/`.
 - [ ] **D.2** Ensaya la demo en vivo y ten capturas de respaldo.
+
+---
+
+## Entregas sugeridas
+
+Un pull request por etapa, para que el avance quede registrado y se pueda revisar por partes:
+
+1. **PR 1:** bloques 0 y A (el proyecto compila y la herramienta exporta el JSON).
+2. **PR 2:** bloque B (el algoritmo con sus tests).
+3. **PR 3:** bloque C (la demo).
+4. **PR 4:** bloque D (la presentación).
 
 ---
 

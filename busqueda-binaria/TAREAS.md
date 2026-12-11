@@ -2,6 +2,7 @@
 
 **Responsable:** _por asignar_
 **Rama:** `busqueda-binaria`
+**Fecha de entrega:** _por definir_
 
 ## El problema
 
@@ -77,7 +78,16 @@ busqueda-binaria/
   `https://github.com/Tutuma-jar/openpatterson_rust/tree/main/grabaciones` y guárdala en `salida/`.
   Es una partida de 5.400 fotogramas (3 minutos) por el nivel `1_1`, con piloto automático, y recorre
   bastante mapa.
-- [ ] **0.5** `cargo build` compila sin errores.
+- [ ] **0.5** openpatterson es un repositorio **privado**: necesitas que Pablo te dé acceso y haber
+  iniciado sesión en Git con tu cuenta de GitHub. Para que Cargo use esas credenciales, crea
+  `busqueda-binaria/.cargo/config.toml` con:
+  ```toml
+  [net]
+  git-fetch-with-cli = true
+  ```
+- [ ] **0.6** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+  de `busqueda-binaria/`. Las rutas como `salida/` son relativas a esa carpeta.
+- [ ] **0.7** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 
@@ -148,7 +158,10 @@ println!("{:?}", a.primera_diferencia(&b));   // Some(2161)
 
 - [ ] **A.1** Lee los argumentos: ruta de la grabación, `--paso k` y, opcional, `--duracion n` (cuántos
   fotogramas se alteran, 15 por defecto).
-- [ ] **A.2** Genera la partida alterada y reproduce las dos.
+- [ ] **A.2** Genera la partida alterada y reproduce las dos. **Ojo:** si en esos fotogramas el
+  jugador ya giraba a tope (`girar == 127`), poner 127 no cambia nada y las partidas no divergen. En ese
+  caso usa `-127`. Comprueba siempre con `primera_diferencia` que la divergencia empieza en `k + 1`, y
+  que `k + duración` no se pasa del número de fotogramas.
 - [ ] **A.3** Exporta un JSON con: `k`, las dos listas de posiciones `[x, z]`, las dos listas de
   huellas (como texto hexadecimal) y los triángulos de suelo del nivel para el fondo.
 - [ ] **A.4** Imprime por consola lo que dice `primera_diferencia` (la búsqueda lineal del motor), para
@@ -191,9 +204,27 @@ En `src/lib.rs`. **No uses nada de openpatterson aquí**: trabaja con listas de 
   - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): sobre `piloto_1_1` con 5 valores de
     `k` distintos, tu resultado coincide con `Traza::primera_diferencia`.
 
+> **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
+> `#[cfg(test)] mod tests`, y no usan openpatterson. El test con **datos reales** sí lo usa, así que va
+> aparte, en `tests/datos_reales.rs`, y empieza así para saltarse cuando no hay disco:
+> ```rust
+> #[test]
+> fn con_el_nivel_1_1() {
+>     let Ok(ruta) = std::env::var("OPENPATTERSON_DISC") else {
+>         eprintln!("sin OPENPATTERSON_DISC: se salta");
+>         return;
+>     };
+>     let mut disco = disc::open_path(std::path::Path::new(&ruta)).unwrap();
+>     // ... usa busqueda_binaria::... (tu algoritmo) sobre los datos del juego
+> }
+> ```
+
 ---
 
 ## Bloque C: demo visual
+
+La demo se abre con **doble clic** en `demo/index.html`: no necesita servidor ni instalar nada. Primero
+generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de la página.
 
 `demo/index.html`: una sola página con `<canvas>` y JavaScript sin librerías. Carga el JSON con un
 `<input type="file">`. La demo puede tener **su propia versión en JavaScript** de la búsqueda binaria y
@@ -236,6 +267,17 @@ Guion sugerido (10-12 diapositivas):
 
 - [ ] **D.1** Diapositivas en `presentacion/`.
 - [ ] **D.2** Ensaya la demo en vivo y ten capturas de respaldo.
+
+---
+
+## Entregas sugeridas
+
+Un pull request por etapa, para que el avance quede registrado y se pueda revisar por partes:
+
+1. **PR 1:** bloques 0 y A (el proyecto compila y la herramienta exporta el JSON).
+2. **PR 2:** bloque B (el algoritmo con sus tests).
+3. **PR 3:** bloque C (la demo).
+4. **PR 4:** bloque D (la presentación).
 
 ---
 
