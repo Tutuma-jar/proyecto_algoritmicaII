@@ -1,0 +1,19 @@
+# Datos del juego: nunca se suben
+juego/*
+!juego/LEEME.md
+*.cue
+*.bin
+*.iso
+*.opgrab
+
+# Datos exportados por las herramientas (salen del disco)
+salida/
+**/salida/
+
+# Rust
+target/
+**/target/
+
+# Sistema
+.DS_Store
+Thumbs.db
