@@ -2,7 +2,6 @@
 
 **Responsable:** _por asignar_
 **Rama:** `geometria`
-**Fecha de entrega:** _por definir_
 
 ## El problema
 

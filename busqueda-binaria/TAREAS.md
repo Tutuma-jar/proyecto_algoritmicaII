@@ -2,7 +2,6 @@
 
 **Responsable:** _por asignar_
 **Rama:** `busqueda-binaria`
-**Fecha de entrega:** _por definir_
 
 ## El problema
 
