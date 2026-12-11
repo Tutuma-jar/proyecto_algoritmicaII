@@ -1,6 +1,6 @@
 # Búsqueda binaria en la respuesta: ¿en qué fotograma divergieron?
 
-**Responsable:** _por asignar_
+**Responsable:** Pablo Ramírez
 **Rama:** `busqueda-binaria`
 
 ## El problema

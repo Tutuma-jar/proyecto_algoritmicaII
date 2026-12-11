@@ -1,6 +1,6 @@
 # Union Find: islas de suelo de un nivel
 
-**Responsable:** _por asignar_
+**Responsable:** Fabiana Ávila
 **Rama:** `union-find`
 
 ## El problema

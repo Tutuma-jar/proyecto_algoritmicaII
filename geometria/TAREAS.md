@@ -1,6 +1,6 @@
 # Geometría computacional: ¿sobre qué triángulo estoy parado?
 
-**Responsable:** _por asignar_
+**Responsable:** Mateo Díaz
 **Rama:** `geometria`
 
 ## El problema

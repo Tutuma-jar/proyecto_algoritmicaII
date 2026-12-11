@@ -28,9 +28,9 @@ no es un fin en sí misma. Cada integrante se encarga de un algoritmo completo:
 
 | Pregunta del formulario | Algoritmo | Problema que resuelve | Carpeta | Responsable |
 |---|---|---|---|---|
-| Union Find / Segment Tree / Fenwick Tree | **Union Find** | Agrupar los triángulos del suelo de un nivel en "islas" conectadas, para encontrar zonas aisladas o inalcanzables. | [`union-find/`](union-find/TAREAS.md) | _por asignar_ |
-| Búsqueda Binaria en la respuesta / Programación Dinámica | **Búsqueda binaria en la respuesta** | Dada una partida grabada y una versión alterada, encontrar el primer fotograma en que dejan de coincidir. | [`busqueda-binaria/`](busqueda-binaria/TAREAS.md) | _por asignar_ |
-| Geometría Computacional / Grafos | **Geometría computacional** | Determinar sobre qué triángulo del suelo está un personaje (prueba de orientación con producto cruz) y a qué altura. | [`geometria/`](geometria/TAREAS.md) | _por asignar_ |
+| Union Find / Segment Tree / Fenwick Tree | **Union Find** | Agrupar los triángulos del suelo de un nivel en "islas" conectadas, para encontrar zonas aisladas o inalcanzables. | [`union-find/`](union-find/TAREAS.md) | Fabiana Ávila |
+| Búsqueda Binaria en la respuesta / Programación Dinámica | **Búsqueda binaria en la respuesta** | Dada una partida grabada y una versión alterada, encontrar el primer fotograma en que dejan de coincidir. | [`busqueda-binaria/`](busqueda-binaria/TAREAS.md) | Pablo Ramírez |
+| Geometría Computacional / Grafos | **Geometría computacional** | Determinar sobre qué triángulo del suelo está un personaje (prueba de orientación con producto cruz) y a qué altura. | [`geometria/`](geometria/TAREAS.md) | Mateo Díaz |
 
 Cada carpeta tiene un `TAREAS.md` con las tareas paso a paso de ese algoritmo.
 
