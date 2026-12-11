@@ -40,5 +40,5 @@ if ($cue) {
     Write-Host "  Para esta sesion de PowerShell:"
     Write-Host "    `$env:OPENPATTERSON_DISC = `"$($cue.FullName)`""
 } else {
-    Write-Host "  No hay ningun .cue en juego/. Pon ahí tu copia (mira juego/LEEME.md)."
+    Write-Host "  No hay ningun .cue en juego/. Pon ahi tu copia (mira juego/LEEME.md)."
 }
