@@ -73,8 +73,9 @@ busqueda-binaria/
   serde_json = "1"
   ```
 - [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** Descarga la grabación `piloto_1_1.opgrab` de
-  `https://github.com/Tutuma-jar/openpatterson_rust/tree/main/grabaciones` y guárdala en `salida/`.
+- [ ] **0.4** Copia la grabación `piloto_1_1.opgrab` a tu `salida/`. Si ejecutaste `preparar.ps1`, está
+  en `../../openpatterson_rust/grabaciones/`; si no, descárgala de
+  `https://github.com/Tutuma-jar/openpatterson_rust/tree/main/grabaciones`.
   Es una partida de 5.400 fotogramas (3 minutos) por el nivel `1_1`, con piloto automático, y recorre
   bastante mapa.
 - [ ] **0.5** openpatterson es un repositorio **privado**: necesitas que Pablo te dé acceso y haber

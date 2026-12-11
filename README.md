@@ -47,6 +47,35 @@ Cada carpeta tiene un `TAREAS.md` con las tareas paso a paso de ese algoritmo.
   Mira [`juego/LEEME.md`](juego/LEEME.md).
 - Un navegador moderno para las demos.
 
+## Preparar el entorno (una sola vez)
+
+Desde la raíz del repo, ejecuta el script de preparación:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\preparar.ps1
+```
+
+o, en bash:
+
+```bash
+bash preparar.sh
+```
+
+El script hace tres cosas:
+1. **Clona openpatterson al lado de este repo**, en `../openpatterson_rust`, o lo actualiza si ya
+   estaba. Esa copia es **solo para leer** el código del motor y usar sus grabaciones: no la modifiques.
+   Al clonarlo inicias sesión en GitHub, que es lo mismo que necesita Cargo para descargarlo.
+2. Comprueba que tienes Rust.
+3. Busca tu disco en `juego/` y te dice cómo definir `OPENPATTERSON_DISC`.
+
+```
+Proyectos/
+├── openpatterson_rust/        ← lo clona preparar (solo lectura)
+└── proyecto_algoritmicaII/    ← este repo
+```
+
+Puedes ejecutarlo de nuevo cuando quieras para actualizar openpatterson.
+
 ## Cómo se usa openpatterson
 
 Ninguna carpeta copia código de openpatterson: se usa como **dependencia de Cargo** desde GitHub.
