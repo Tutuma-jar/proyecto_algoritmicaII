@@ -293,6 +293,11 @@ Más allá de la tarea:
 - [ ] Un campo en la demo para elegir `k` y regenerar el JSON en varios `k`, para compararlos.
 - [ ] Usar otras grabaciones de `grabaciones/` (`piloto_2_1`, `piloto_5_1`…) en otros niveles.
 - [ ] Contar el **coste real**: cuánto tarda simular hasta cada `mid`, comparado con simular todo.
+- [x] **Demo de bugs gráficos** (`graficos` + `demo/graficos.html`): cada fotograma de la partida se dibuja
+  con una versión correcta y con una con un bug (huecos cerca de la cámara, zonas que desaparecen en los
+  bordes o un triángulo de menos por zona) y se marcan los fotogramas que se ven distintos. Las
+  diferencias van y vienen, así que ahí no sirve la binaria sobre fotogramas; sí sirve dentro de un
+  fotograma, para encontrar el primer polígono que falta con el hash encadenado de la lista de dibujo.
 
 ## Si te atascas
 
