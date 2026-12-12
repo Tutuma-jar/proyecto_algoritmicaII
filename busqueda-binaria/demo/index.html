@@ -31,7 +31,7 @@
   .contador .num.bin { color: var(--verde); }
   .contador .num.lin { color: var(--tenue); }
   #estado { font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: pre-wrap; min-height: 6em; }
-  #pasos { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; max-height: 30vh; overflow: auto; margin: 0; padding-left: 22px; }
+  #pasos { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; max-height: 30vh; overflow: auto; margin: 0; padding-left: 30px; }
   #pasos li { margin: 2px 0; }
   #pasos .si { color: var(--verde); } #pasos .no { color: var(--rojo); }
   .leyenda { display: flex; gap: 14px; font-size: 13px; color: var(--tenue); flex-wrap: wrap; }
@@ -47,6 +47,7 @@
   <h1>Búsqueda binaria en la respuesta</h1>
   <label class="archivo"><button id="elegir">Cargar divergencia.json</button>
     <input type="file" id="archivo" accept=".json" hidden></label>
+  <button id="sintetico">Caso sintético</button>
   <span class="info" id="info">Genera el JSON con <code>cargo run --release --bin divergencia</code> y cárgalo aquí.</span>
 </header>
 <main>
@@ -75,6 +76,11 @@
       </div>
       <div class="fila" style="margin-top:10px">
         <span class="info">Lento</span><input type="range" id="velocidad" min="0" max="100" value="45"><span class="info">Rápido</span>
+      </div>
+      <div class="fila" style="margin-top:10px">
+        <span>Huellas:</span>
+        <label><input type="radio" name="modo" value="encadenada" checked> encadenadas</label>
+        <label><input type="radio" name="modo" value="suelta"> por fotograma</label>
       </div>
     </div>
     <div class="caja">
@@ -146,13 +152,41 @@ $("archivo").onchange = async e => {
   catch (err) { alert("No se pudo leer el JSON: " + err.message); }
 };
 
+function modo() { return document.querySelector("input[name=modo]:checked").value; }
+
+// Con huellas "por fotograma" el predicado deja de ser monótono si los estados vuelven a coincidir.
+function buscar() {
+  const j = datos;
+  const ca = modo() === "encadenada" ? encadenar(j.original.huellas) : j.original.huellas;
+  const cb = modo() === "encadenada" ? encadenar(j.alterada.huellas) : j.alterada.huellas;
+  busqueda = primerFalsoConPasos(0, n, i => ca[i] === cb[i]);
+}
+document.querySelectorAll("input[name=modo]").forEach(r => r.onchange = () => { if (datos) { buscar(); reiniciar(); } });
+
+// El caso del test el_hash_encadenado_hace_monotono_el_predicado: la partida alterada se desvía
+// en los fotogramas 300..339 y después vuelve exactamente al mismo estado que la original.
+$("sintetico").onclick = () => {
+  const N = 1000, desde = 300, hasta = 340;
+  const huella = (x, z) => ((Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) >>> 0).toString(16);
+  const original = { posiciones: [], huellas: [] }, alterada = { posiciones: [], huellas: [] };
+  for (let i = 0; i < N; i++) {
+    const x = i * 10, z = 0;
+    const za = i >= desde && i < hasta ? Math.round(1500 * Math.sin(Math.PI * (i - desde) / (hasta - desde))) || 1 : 0;
+    original.posiciones.push([x, z]); original.huellas.push(huella(x, z));
+    alterada.posiciones.push([x, za]); alterada.huellas.push(huella(x, za));
+  }
+  cargar({ nivel: "sintético", paso: desde, duracion: hasta - desde, girar: "–", primera_diferencia_motor: desde,
+           original, alterada, suelo: [], sintetico: true });
+};
+
 function cargar(j) {
   datos = j;
   n = Math.min(j.original.huellas.length, j.alterada.huellas.length);
-  const ca = encadenar(j.original.huellas), cb = encadenar(j.alterada.huellas);
-  busqueda = primerFalsoConPasos(0, n, i => ca[i] === cb[i]);
+  buscar();
   $("vacio").style.display = "none";
-  $("info").textContent = `Nivel ${j.nivel} · ${n} fotogramas · alterados ${j.paso}..${j.paso + j.duracion} (girar = ${j.girar}) · motor: ${j.primera_diferencia_motor}`;
+  $("info").textContent = j.sintetico
+    ? `Caso sintético · ${n} fotogramas · difieren solo en ${j.paso}..${j.paso + j.duracion - 1} y luego vuelven a coincidir`
+    : `Nivel ${j.nivel} · ${n} fotogramas · alterados ${j.paso}..${j.paso + j.duracion} (girar = ${j.girar}) · motor: ${j.primera_diferencia_motor}`;
   fondo = null;
   reiniciar();
   ["buscar", "paso", "reiniciar"].forEach(id => $(id).disabled = false);
@@ -215,14 +249,19 @@ function actualizar() {
   const terminado = mostrados === busqueda.pasos.length;
   const { lo, hi } = intervalo();
   $("nBin").textContent = mostrados;
-  $("nLin").textContent = terminado ? (busqueda.resultado + 1) : "–";
+  const real = datos.primera_diferencia_motor ?? n;
+  $("nLin").textContent = terminado ? Math.min(real + 1, n) : "–";
   let txt;
   if (mostrados === 0) {
     txt = `Buscamos el primer fotograma donde las partidas\ndejan de coincidir, entre 0 y ${n - 1}.\n\nIntervalo inicial: [lo, hi) = [0, ${n})`;
   } else {
     const p = busqueda.pasos[mostrados - 1];
     txt = `Paso ${mostrados}: [lo, hi) = [${p.lo}, ${p.hi})\nmid = ${p.mid}\n¿Coinciden en ${p.mid}? ${p.verdadero ? "Sí → la respuesta está a la derecha\n  lo = mid + 1 = " + (p.mid + 1) : "No → la respuesta es mid o está a la izquierda\n  hi = mid = " + p.mid}`;
-    if (terminado) txt += `\n\nlo = hi = ${lo}: primer fotograma distinto.\n${mostrados} comprobaciones contra ${busqueda.resultado + 1} de la búsqueda lineal.`;
+    if (terminado) {
+      txt += lo >= n ? `\n\nlo = hi = ${n}: dice que las partidas son iguales.` : `\n\nlo = hi = ${lo}: primer fotograma distinto.`;
+      if (lo === real) txt += `\n${mostrados} comprobaciones contra ${Math.min(real + 1, n)} de la búsqueda lineal.`;
+      else txt += `\n\n✗ RESPUESTA EQUIVOCADA: difieren desde ${real}.\nCon huellas por fotograma P no es monótono:\nal coincidir otra vez, la búsqueda descarta\nla mitad donde estaba la diferencia.\nCambia a "encadenadas".`;
+    }
   }
   $("estado").textContent = txt;
   dibujarMapa(lo, hi, terminado);
@@ -296,9 +335,9 @@ function dibujarMapa(lo, hi, terminado) {
     const c = p.verdadero ? getVar("--verde") : getVar("--rojo");
     const r = ultimo ? 8 : 4;
     punto(A[p.mid], c, r); punto(B[p.mid], c, r);
-    if (ultimo) etiqueta(A[p.mid], `fotograma ${p.mid}`);
+    if (ultimo && !terminado) etiqueta(A[p.mid], `fotograma ${p.mid}`);
   }
-  if (terminado) {
+  if (terminado && busqueda.resultado < n) {
     const p = A[busqueda.resultado];
     ctx.beginPath(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
     ctx.arc(vista.a(p), vista.b(p), 14, 0, 2 * Math.PI); ctx.stroke();
@@ -343,8 +382,13 @@ function dibujarBarra(lo, hi, terminado) {
   ctx.textAlign = "right"; ctx.fillText(String(n), der, y + alto + 10);
   ctx.textAlign = "center"; ctx.textBaseline = "bottom";
   ctx.fillStyle = "#fff";
-  ctx.fillText(terminado ? `respuesta: ${lo}` : `[lo, hi) = [${lo}, ${hi})`, (X(lo) + X(hi)) / 2, y - 8);
-  if (terminado) {
+  ctx.fillText(terminado ? (lo >= n ? "respuesta: son iguales" : `respuesta: ${lo}`) : `[lo, hi) = [${lo}, ${hi})`, (X(lo) + X(hi)) / 2, y - 8);
+  // La diferencia de verdad (según el motor), para ver si la búsqueda acertó.
+  const real = datos.primera_diferencia_motor;
+  if (real != null && real < n) {
+    ctx.fillStyle = getVar("--naranja"); ctx.fillRect(X(real) - 1, y + alto, 2, 6);
+  }
+  if (terminado && lo < n) {
     ctx.beginPath(); ctx.fillStyle = "#fff";
     ctx.moveTo(X(lo), y + alto + 2); ctx.lineTo(X(lo) - 6, y + alto + 12); ctx.lineTo(X(lo) + 6, y + alto + 12); ctx.fill();
   }

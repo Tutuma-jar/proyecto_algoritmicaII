@@ -284,7 +284,7 @@ Para reforzar la explicación:
 
 - [ ] Test con 1.000 casos aleatorios: el resultado de la binaria coincide con una búsqueda lineal.
 - [ ] Test con datos reales sobre `piloto_1_1` con 5 valores de `k` distintos.
-- [ ] En la demo, un interruptor **"huella por fotograma / huella encadenada"** con un modo de datos
+- [x] En la demo, un interruptor **"huella por fotograma / huella encadenada"** con un modo de datos
   sintéticos (el caso del test B.5): con huellas sueltas la búsqueda acaba en un fotograma equivocado
   y con encadenadas acierta.
 
