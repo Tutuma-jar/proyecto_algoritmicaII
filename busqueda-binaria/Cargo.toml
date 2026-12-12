@@ -1,0 +1,11 @@
+[package]
+name = "busqueda_binaria"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+disc = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
+game = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
+sim  = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
