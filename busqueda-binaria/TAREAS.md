@@ -189,13 +189,12 @@ En `src/lib.rs`. **No uses nada de openpatterson aquí**: trabaja con listas de 
 - [ ] **B.5** Tests (`cargo test`):
   - [ ] Listas iguales → `None`.
   - [ ] Distintas desde el índice 0, desde el último y desde uno del medio.
-  - [ ] 1.000 casos aleatorios: el resultado de la binaria coincide con una búsqueda lineal.
   - [ ] El número de comprobaciones nunca pasa de ⌈log₂(n)⌉ + 1.
   - [ ] **Caso sintético no monótono:** dos listas que difieren **solo** en el índice 300 (vuelven a
     coincidir después). Demuestra que la binaria sobre las huellas sueltas **falla** y que con
     `encadenar` **acierta**.
-  - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): sobre `piloto_1_1` con 5 valores de
-    `k` distintos, tu resultado coincide con `Traza::primera_diferencia`.
+  - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): sobre `piloto_1_1` con un valor de
+    `k`, tu resultado coincide con `Traza::primera_diferencia`.
 
 > **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
 > `#[cfg(test)] mod tests`, y no usan openpatterson. El test con **datos reales** sí lo usa, así que va
@@ -234,10 +233,7 @@ del hash encadenado, para animar paso a paso.
   - El intervalo `[lo, hi)` se ve en todo momento.
 - [ ] **C.4** **Contador** de comprobaciones: búsqueda binaria contra búsqueda lineal, que necesitaría
   `k + 1`.
-- [ ] **C.5** Un interruptor **"huella por fotograma / huella encadenada"** con un modo de datos
-  sintéticos (el caso del test B.5): con huellas sueltas la búsqueda acaba en un fotograma equivocado
-  y con encadenadas acierta.
-- [ ] **C.6** Botones de pausa y paso a paso, y velocidad ajustable.
+- [ ] **C.5** Botones de pausa y paso a paso, y velocidad ajustable.
 
 ---
 
@@ -250,7 +246,7 @@ Guion sugerido (10-12 diapositivas):
 3. Solución lineal: O(n).
 4. "Búsqueda binaria en la respuesta": la respuesta es un fotograma y hay un predicado sobre ella.
 5. Por qué hace falta la **monotonía** del predicado.
-6. El contraejemplo: estados que vuelven a coincidir.
+6. El contraejemplo: estados que vuelven a coincidir (el caso sintético del test, en una diapositiva).
 7. El hash encadenado garantiza la monotonía.
 8. El algoritmo: invariantes de `lo` y `hi`, y por qué termina.
 9. Complejidad: O(log n) comprobaciones (13 contra 2.161).
@@ -277,12 +273,22 @@ Un pull request por etapa, para que el avance quede registrado y se pueda revisa
 ## Criterios de terminado
 
 - [ ] `cargo test` pasa, incluido el test del caso no monótono.
-- [ ] `divergencia` genera el JSON de `piloto_1_1` con al menos dos valores de `k`.
+- [ ] `divergencia` genera el JSON de `piloto_1_1`.
 - [ ] La demo muestra las dos trayectorias y anima la búsqueda hasta el fotograma correcto.
 - [ ] Tu resultado coincide con `Traza::primera_diferencia` del motor.
 - [ ] Puedes explicar, sin mirar el código, por qué sin hash encadenado la binaria puede fallar.
 
 ## Extras (opcionales)
+
+Para reforzar la explicación:
+
+- [ ] Test con 1.000 casos aleatorios: el resultado de la binaria coincide con una búsqueda lineal.
+- [ ] Test con datos reales sobre `piloto_1_1` con 5 valores de `k` distintos.
+- [ ] En la demo, un interruptor **"huella por fotograma / huella encadenada"** con un modo de datos
+  sintéticos (el caso del test B.5): con huellas sueltas la búsqueda acaba en un fotograma equivocado
+  y con encadenadas acierta.
+
+Más allá de la tarea:
 
 - [ ] Un campo en la demo para elegir `k` y regenerar el JSON en varios `k`, para compararlos.
 - [ ] Usar otras grabaciones de `grabaciones/` (`piloto_2_1`, `piloto_5_1`…) en otros niveles.

@@ -16,8 +16,8 @@ dice si un punto queda a la izquierda o a la derecha de un segmento. Un punto es
 triángulo si queda del mismo lado de sus tres lados.
 
 El *Medal of Honor* original hacía exactamente esto en la PlayStation, con una instrucción de su
-coprocesador geométrico (`NCLIP`). openpatterson tiene una versión fiel a esa del juego, que vas a usar
-como **referencia** para validar la tuya.
+coprocesador geométrico (`NCLIP`). openpatterson tiene una versión fiel a esa del juego, que puedes usar
+como **referencia** para validar la tuya (es uno de los extras).
 
 ## Reglas de tu carpeta
 
@@ -47,7 +47,7 @@ geometria/
 │   ├── lib.rs              ← el algoritmo (lo que se explica)
 │   └── bin/
 │       ├── exportar.rs     ← saca los triángulos de suelo
-│       └── referencia.rs   ← alturas que calcula el motor, para validar
+│       └── referencia.rs   ← (extra) alturas que calcula el motor, para validar
 ├── demo/
 │   └── index.html          ← demo visual (HTML + canvas + JS)
 ├── presentacion/
@@ -75,7 +75,7 @@ geometria/
 
 ---
 
-## Bloque A: herramientas
+## Bloque A: herramienta
 
 ### A1. `exportar`: los triángulos de suelo
 
@@ -112,28 +112,6 @@ Datos útiles:
   + normal + `d`).
 - [ ] **A1.2** Imprime un resumen: zonas y triángulos de suelo por zona.
 
-### A2. `referencia`: lo que dice el motor
-
-openpatterson tiene una función pública que hace todo el cálculo como el juego original:
-
-```rust
-use sim::fijo::{Fx, Vec3Fx};
-
-// Un punto muy arriba (y muy negativa) para que encuentre el suelo más alto debajo de él.
-let pos = Vec3Fx::new(Fx::ent(x), Fx::ent(-20000), Fx::ent(z));
-match sim::suelo::suelo(&esc, pos) {
-    Some(s) => { /* s.altura: i32 → altura del suelo en ese punto */ }
-    None => { /* no hay suelo debajo */ }
-}
-```
-
-> Las funciones internas del motor (`dentro`, `nclip`, en `crates/sim/src/suelo.rs` y
-> `crates/sim/src/gte.rs`) son **privadas**: puedes leerlas para entender cómo lo hace el juego, pero tu
-> implementación tiene que ser **propia**.
-
-- [ ] **A2.1** Para una rejilla de puntos sobre el nivel (por ejemplo, cada 64 unidades dentro del
-  rectángulo de cada zona), guarda `(x, z, altura del motor o null)` en `salida/referencia_1_1.json`.
-
 ---
 
 ## Bloque B: el algoritmo (lo que se presenta)
@@ -157,11 +135,8 @@ En `src/lib.rs`. **No uses nada de openpatterson aquí**: trabaja con tus propio
   - [ ] El mismo triángulo con los vértices en orden horario y antihorario da el mismo resultado.
   - [ ] Un triángulo degenerado (tres puntos en línea) no contiene ningún punto "dentro".
   - [ ] Una rampa: la altura en el centro es el promedio de los extremos.
-  - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): sobre la rejilla de `referencia`,
-    el **porcentaje de puntos donde tu altura coincide** con la del motor (±1). Debe ser muy alto.
-  - [ ] Documenta en el test (o en un comentario) **por qué** difieren los que no coinciden. Algunas
-    pistas: el juego original solo mira el vértice 0 para el mínimo de X en su descarte por caja; el
-    motor elige entre varias zonas con sus propias reglas; los bordes compartidos entre triángulos.
+  - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): en `1_1`, todo triángulo de suelo
+    contiene a su propio centro (baricentro).
 
 > **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
 > `#[cfg(test)] mod tests`, y no usan openpatterson. El test con **datos reales** sí lo usa, así que va
@@ -205,10 +180,6 @@ generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de
   cada triángulo indica su altura (claro = alto).
 - [ ] **C.6** Al mover el ratón: se resalta el triángulo que hay debajo, se muestra su índice y la
   altura del suelo en ese punto.
-- [ ] **C.7** Un contador de **cuántos triángulos se probaron**: sin descarte por caja (todos) y con
-  descarte. Se ve cuánto trabajo ahorra.
-- [ ] **C.8** Una vista lateral pequeña: un corte vertical bajo el cursor que muestra la altura del
-  suelo.
 
 ---
 
@@ -225,8 +196,7 @@ Guion sugerido (10-12 diapositivas):
 7. De "qué triángulo" a "qué altura": la ecuación del plano.
 8. Cómo lo hacía la PlayStation: `NCLIP`, la misma prueba en hardware.
 9. Demo en vivo: modo pizarra y modo nivel.
-10. Validación: tu versión contra la del motor, y por qué difieren los casos raros.
-11. Complejidad: O(1) por triángulo; con descarte o con una rejilla espacial, solo se prueban unos
+10. Complejidad: O(1) por triángulo; con descarte o con una rejilla espacial, solo se prueban unos
     pocos.
 
 - [ ] **D.1** Diapositivas en `presentacion/`.
@@ -248,13 +218,48 @@ Un pull request por etapa, para que el avance quede registrado y se pueda revisa
 ## Criterios de terminado
 
 - [ ] `cargo test` pasa.
-- [ ] `exportar` y `referencia` generan sus JSON para `1_1`.
+- [ ] `exportar` genera el JSON de `1_1`.
 - [ ] La demo funciona en los dos modos.
-- [ ] Tu altura coincide con la del motor en la gran mayoría de los puntos, y explicas las diferencias.
 - [ ] Puedes explicar, sin mirar el código, por qué el signo del producto cruz dice de qué lado queda
   un punto.
 
 ## Extras (opcionales)
+
+Para validar contra el motor y ampliar la demo:
+
+#### Herramienta `referencia`: lo que dice el motor
+
+openpatterson tiene una función pública que hace todo el cálculo como el juego original:
+
+```rust
+use sim::fijo::{Fx, Vec3Fx};
+
+// Un punto muy arriba (y muy negativa) para que encuentre el suelo más alto debajo de él.
+let pos = Vec3Fx::new(Fx::ent(x), Fx::ent(-20000), Fx::ent(z));
+match sim::suelo::suelo(&esc, pos) {
+    Some(s) => { /* s.altura: i32 → altura del suelo en ese punto */ }
+    None => { /* no hay suelo debajo */ }
+}
+```
+
+> Las funciones internas del motor (`dentro`, `nclip`, en `crates/sim/src/suelo.rs` y
+> `crates/sim/src/gte.rs`) son **privadas**: puedes leerlas para entender cómo lo hace el juego, pero tu
+> implementación tiene que ser **propia**.
+
+- [ ] Para una rejilla de puntos sobre el nivel (por ejemplo, cada 64 unidades dentro del
+  rectángulo de cada zona), guarda `(x, z, altura del motor o null)` en `salida/referencia_1_1.json`.
+- [ ] Test con datos reales: sobre la rejilla de `referencia`, el **porcentaje de puntos donde tu
+  altura coincide** con la del motor (±1). Debe ser muy alto (alrededor del 99,8 % en `1_1`).
+- [ ] Documenta **por qué** difieren los que no coinciden. Algunas pistas: el juego original solo mira
+  el vértice 0 para el mínimo de X en su descarte por caja; el motor elige entre varias zonas con sus
+  propias reglas; los bordes compartidos entre triángulos.
+- [ ] Una diapositiva de validación: tu versión contra la del motor, y por qué difieren los casos raros.
+- [ ] En la demo, un contador de **cuántos triángulos se probaron**: sin descarte por caja (todos) y con
+  descarte. Se ve cuánto trabajo ahorra.
+- [ ] En la demo, una vista lateral pequeña: un corte vertical bajo el cursor que muestra la altura del
+  suelo.
+
+Más allá de la tarea:
 
 - [ ] La versión con coordenadas baricéntricas, comparada con la de productos cruz.
 - [ ] Usar la rejilla espacial de la zona (`zona.nodos`, un árbol que divide en X y Z) para probar solo

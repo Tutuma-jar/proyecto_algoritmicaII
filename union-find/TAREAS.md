@@ -139,23 +139,19 @@ el algoritmo queda limpio y se puede explicar solo.
   - `union(a, b)`: une las dos raíces **por rango** (el árbol bajo cuelga del alto). Devuelve si
     realmente unió algo.
   - `componentes()`: cuántos conjuntos quedan.
-- [ ] **B.2** Una versión **ingenua** (`UnionFindIngenuo`): `find` sin compresión y `union` sin rango.
-  Sirve para mostrar en la presentación por qué hacen falta las dos optimizaciones.
-- [ ] **B.3** `fn islas(tris: &[[u16; 3]]) -> Vec<usize>`: devuelve, para cada triángulo, el
+- [ ] **B.2** `fn islas(tris: &[[u16; 3]]) -> Vec<usize>`: devuelve, para cada triángulo, el
   identificador de su isla.
   - Dos triángulos están conectados si **comparten un lado** (dos vértices), no solo uno.
   - Para encontrarlos sin comparar todos con todos (O(n²)), usa un
     `HashMap<(u16, u16), usize>` de **lado → primer triángulo que lo tiene**. Guarda el lado sin
     orientación: `(a.min(b), a.max(b))`.
-- [ ] **B.4** Una función que, además del resultado, devuelva la **lista de uniones en orden** (pares
+- [ ] **B.3** Una función que, además del resultado, devuelva la **lista de uniones en orden** (pares
   de triángulos que se unieron). La demo la usa para animar.
-- [ ] **B.5** Tests (`cargo test`):
+- [ ] **B.4** Tests (`cargo test`):
   - [ ] Dos cuadrados separados (2 triángulos cada uno) → 2 islas.
   - [ ] Una tira de 10 triángulos → 1 isla.
   - [ ] Un triángulo suelto → 1 isla de tamaño 1.
   - [ ] Dos triángulos que **solo comparten un vértice** → 2 islas.
-  - [ ] El peor caso de la versión ingenua: uniones en cadena que forman un árbol de profundidad n.
-    Comprueba que con las optimizaciones la profundidad máxima es pequeña.
   - [ ] Con datos reales (test que se salta si no hay `OPENPATTERSON_DISC`): en cada zona de `1_1`,
     la suma de los tamaños de las islas es igual al número de triángulos de suelo.
 
@@ -193,12 +189,7 @@ mismo algoritmo y facilita animar paso a paso.
   - Cada unión cambia el color del conjunto absorbido al del que lo absorbe.
   - Velocidad ajustable y botones de pausa y paso a paso.
   - Un contador de islas que va bajando con cada unión.
-- [ ] **C.4** Un panel lateral con el número de islas y la lista de sus tamaños, ordenada. Al pasar el
-  ratón por una isla de la lista, se resalta en el mapa.
-- [ ] **C.5** Una vista del **bosque de padres**: dibuja algunos árboles (los más grandes) como nodos y
-  flechas al padre, con un interruptor **ingenuo / optimizado** para que se vea la diferencia de
-  profundidad.
-- [ ] **C.6** Al hacer clic en un triángulo, se muestra el camino que recorre `find` hasta la raíz.
+- [ ] **C.4** Un panel lateral con el número de islas y la lista de sus tamaños, ordenada.
 
 ---
 
@@ -209,7 +200,7 @@ Guion sugerido (10-12 diapositivas):
 1. El problema: un nivel de MoH visto desde arriba. ¿Qué partes del suelo están conectadas?
 2. Modelado: triángulo = elemento, lado compartido = unión.
 3. La idea de Union Find: un bosque de árboles; la raíz representa el conjunto.
-4. La versión ingenua y su peor caso (una cadena de longitud n).
+4. La versión ingenua y su peor caso (una cadena de longitud n). Basta con un dibujo en la diapositiva.
 5. Unión por rango.
 6. Compresión de caminos.
 7. Complejidad: O(α(n)) amortizado. Qué es α (crece tan lento que en la práctica vale ≤ 4).
@@ -243,6 +234,20 @@ Un pull request por etapa, para que el avance quede registrado y se pueda revisa
 - [ ] Puedes explicar, sin mirar el código, por qué la complejidad es casi constante.
 
 ## Extras (opcionales)
+
+Para profundizar en la explicación de las optimizaciones:
+
+- [ ] Una versión **ingenua** (`UnionFindIngenuo`): `find` sin compresión y `union` sin rango.
+  Sirve para mostrar en la presentación por qué hacen falta las dos optimizaciones.
+- [ ] Test del peor caso de la versión ingenua: uniones en cadena que forman un árbol de profundidad n.
+  Comprueba que con las optimizaciones la profundidad máxima es pequeña.
+- [ ] En la demo, una vista del **bosque de padres**: dibuja algunos árboles (los más grandes) como
+  nodos y flechas al padre, con un interruptor **ingenuo / optimizado** para que se vea la diferencia
+  de profundidad.
+- [ ] En la demo, al hacer clic en un triángulo, mostrar el camino que recorre `find` hasta la raíz.
+- [ ] En la demo, al pasar el ratón por una isla de la lista, resaltarla en el mapa.
+
+Más allá de la tarea:
 
 - [ ] **Unir zonas entre sí:** las zonas no comparten índices de vértices, pero sí posiciones. Empareja
   los vértices por coordenadas (`HashMap<[i16; 3], …>`) y calcula las islas de **todo el nivel**.
