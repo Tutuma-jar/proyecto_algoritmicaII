@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Búsqueda binaria en la respuesta: ¿en qué fotograma divergieron?</title>
+<style>
+  :root {
+    --fondo: #14161a; --panel: #1d2026; --borde: #2c3038; --texto: #e6e8eb; --tenue: #9aa1ab;
+    --azul: #4a9eff; --naranja: #ff9640; --comun: #c9b6ff; --verde: #3ecf6e; --rojo: #ff5a5a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.45 system-ui, sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--borde); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header .info { color: var(--tenue); font-size: 13px; }
+  main { display: grid; grid-template-columns: 1fr 330px; gap: 16px; padding: 16px 20px; }
+  .lienzo { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; position: relative; }
+  #mapa { width: 100%; height: 58vh; display: block; }
+  #barra { width: 100%; height: 92px; display: block; }
+  aside { display: flex; flex-direction: column; gap: 12px; }
+  .caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 12px 14px; }
+  .caja h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--tenue); margin: 0 0 8px; font-weight: 600; }
+  button { background: #2b3040; color: var(--texto); border: 1px solid #3a4152; border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { background: #343b4f; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.principal { background: #2d5bd1; border-color: #3c6ae0; }
+  button.principal:hover:not(:disabled) { background: #3a69e0; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .contador { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+  .contador .num { font-size: 26px; font-weight: 700; text-align: right; }
+  .contador .num.bin { color: var(--verde); }
+  .contador .num.lin { color: var(--tenue); }
+  #estado { font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: pre-wrap; min-height: 6em; }
+  #pasos { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; max-height: 30vh; overflow: auto; margin: 0; padding-left: 22px; }
+  #pasos li { margin: 2px 0; }
+  #pasos .si { color: var(--verde); } #pasos .no { color: var(--rojo); }
+  .leyenda { display: flex; gap: 14px; font-size: 13px; color: var(--tenue); flex-wrap: wrap; }
+  .leyenda i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  #vacio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--tenue); padding: 30px; }
+  code { background: #262a33; padding: 1px 5px; border-radius: 4px; }
+  input[type=range] { width: 120px; }
+  label.archivo { display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Búsqueda binaria en la respuesta</h1>
+  <label class="archivo"><button id="elegir">Cargar divergencia.json</button>
+    <input type="file" id="archivo" accept=".json" hidden></label>
+  <span class="info" id="info">Genera el JSON con <code>cargo run --release --bin divergencia</code> y cárgalo aquí.</span>
+</header>
+<main>
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <div class="lienzo">
+      <canvas id="mapa"></canvas>
+      <div id="vacio">Carga <code>salida/divergencia.json</code> para ver las dos partidas sobre el mapa del nivel.</div>
+    </div>
+    <div class="lienzo"><canvas id="barra"></canvas></div>
+    <div class="leyenda">
+      <span><i style="background:var(--comun)"></i>las dos partidas (idénticas)</span>
+      <span><i style="background:var(--azul)"></i>original</span>
+      <span><i style="background:var(--naranja)"></i>alterada</span>
+      <span><i style="background:var(--verde)"></i>coinciden en ese fotograma</span>
+      <span><i style="background:var(--rojo)"></i>ya no coinciden</span>
+    </div>
+  </section>
+  <aside>
+    <div class="caja">
+      <h2>Controles</h2>
+      <div class="fila">
+        <button id="buscar" class="principal" disabled>Buscar</button>
+        <button id="pausa" disabled>Pausa</button>
+        <button id="paso" disabled>Paso</button>
+        <button id="reiniciar" disabled>Reiniciar</button>
+      </div>
+      <div class="fila" style="margin-top:10px">
+        <span class="info">Lento</span><input type="range" id="velocidad" min="0" max="100" value="45"><span class="info">Rápido</span>
+      </div>
+    </div>
+    <div class="caja">
+      <h2>Comprobaciones</h2>
+      <div class="contador">
+        <span>Búsqueda binaria</span><span class="num bin" id="nBin">0</span>
+        <span>Búsqueda lineal</span><span class="num lin" id="nLin">–</span>
+      </div>
+    </div>
+    <div class="caja">
+      <h2>Paso actual</h2>
+      <div id="estado">—</div>
+    </div>
+    <div class="caja">
+      <h2>Pasos</h2>
+      <ol id="pasos"></ol>
+    </div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+
+// ---------- El algoritmo (la misma idea que src/lib.rs) ----------
+
+// FNV-1a de 64 bits con BigInt: JavaScript no tiene enteros de 64 bits normales.
+const FNV_BASE = 0xcbf29ce484222325n, FNV_PRIMO = 0x100000001b3n, MASCARA = (1n << 64n) - 1n;
+function fnv1a(h, v) {
+  for (let i = 0n; i < 8n; i++) {
+    h ^= (v >> (8n * i)) & 0xffn;
+    h = (h * FNV_PRIMO) & MASCARA;
+  }
+  return h;
+}
+// h[i] = H(h[i-1], huella[i]): si difieren una vez, difieren para siempre.
+function encadenar(huellasHex) {
+  let h = FNV_BASE;
+  return huellasHex.map(s => (h = fnv1a(h, BigInt("0x" + s))));
+}
+// Primer índice en [lo, hi) donde pred es falso. Devuelve el resultado y los pasos.
+function primerFalsoConPasos(lo, hi, pred) {
+  const pasos = [];
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    const verdadero = pred(mid);
+    pasos.push({ lo, hi, mid, verdadero });
+    if (verdadero) lo = mid + 1; else hi = mid;
+  }
+  return { resultado: lo, pasos };
+}
+
+// ---------- Estado ----------
+let datos = null;       // el JSON
+let n = 0;              // número de fotogramas comparados
+let busqueda = null;    // { resultado, pasos }
+let mostrados = 0;      // cuántos pasos se ven
+let temporizador = null;
+let fondo = null;       // el suelo pintado una vez (canvas aparte)
+let vista = null;       // transformación mundo → pantalla
+
+const $ = id => document.getElementById(id);
+const mapa = $("mapa"), barra = $("barra");
+
+$("elegir").onclick = () => $("archivo").click();
+$("archivo").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try { cargar(JSON.parse(await f.text())); }
+  catch (err) { alert("No se pudo leer el JSON: " + err.message); }
+};
+
+function cargar(j) {
+  datos = j;
+  n = Math.min(j.original.huellas.length, j.alterada.huellas.length);
+  const ca = encadenar(j.original.huellas), cb = encadenar(j.alterada.huellas);
+  busqueda = primerFalsoConPasos(0, n, i => ca[i] === cb[i]);
+  $("vacio").style.display = "none";
+  $("info").textContent = `Nivel ${j.nivel} · ${n} fotogramas · alterados ${j.paso}..${j.paso + j.duracion} (girar = ${j.girar}) · motor: ${j.primera_diferencia_motor}`;
+  fondo = null;
+  reiniciar();
+  ["buscar", "paso", "reiniciar"].forEach(id => $(id).disabled = false);
+}
+
+// ---------- Animación ----------
+function retardo() { // 1500 ms (lento) … 60 ms (rápido)
+  const v = +$("velocidad").value / 100;
+  return 1500 * Math.pow(60 / 1500, v);
+}
+function reiniciar() {
+  parar();
+  mostrados = 0;
+  $("pasos").innerHTML = "";
+  actualizar();
+}
+function parar() {
+  clearTimeout(temporizador); temporizador = null;
+  $("pausa").textContent = "Pausa"; $("pausa").disabled = true;
+  $("buscar").disabled = !datos;
+}
+function siguiente() {
+  if (!busqueda || mostrados >= busqueda.pasos.length) { parar(); return false; }
+  mostrados++;
+  const p = busqueda.pasos[mostrados - 1];
+  const li = document.createElement("li");
+  li.innerHTML = `[${p.lo}, ${p.hi}) mid=${p.mid} → <span class="${p.verdadero ? "si" : "no"}">${p.verdadero ? "coinciden" : "difieren"}</span>`;
+  $("pasos").appendChild(li); li.scrollIntoView({ block: "nearest" });
+  actualizar();
+  return true;
+}
+function correr() {
+  if (!siguiente()) return;
+  temporizador = setTimeout(correr, retardo());
+}
+$("buscar").onclick = () => {
+  if (mostrados >= busqueda.pasos.length) reiniciar();
+  $("buscar").disabled = true; $("pausa").disabled = false;
+  correr();
+};
+$("pausa").onclick = () => {
+  if (temporizador) { clearTimeout(temporizador); temporizador = null; $("pausa").textContent = "Seguir"; }
+  else { $("pausa").textContent = "Pausa"; correr(); }
+};
+$("paso").onclick = () => { if (temporizador) { clearTimeout(temporizador); temporizador = null; $("pausa").textContent = "Seguir"; $("pausa").disabled = false; } siguiente(); };
+$("reiniciar").onclick = reiniciar;
+
+// Intervalo [lo, hi) después de los pasos mostrados.
+function intervalo() {
+  let lo = 0, hi = n;
+  for (let i = 0; i < mostrados; i++) {
+    const p = busqueda.pasos[i];
+    if (p.verdadero) lo = p.mid + 1; else hi = p.mid;
+  }
+  return { lo, hi };
+}
+
+function actualizar() {
+  if (!datos) return;
+  const terminado = mostrados === busqueda.pasos.length;
+  const { lo, hi } = intervalo();
+  $("nBin").textContent = mostrados;
+  $("nLin").textContent = terminado ? (busqueda.resultado + 1) : "–";
+  let txt;
+  if (mostrados === 0) {
+    txt = `Buscamos el primer fotograma donde las partidas\ndejan de coincidir, entre 0 y ${n - 1}.\n\nIntervalo inicial: [lo, hi) = [0, ${n})`;
+  } else {
+    const p = busqueda.pasos[mostrados - 1];
+    txt = `Paso ${mostrados}: [lo, hi) = [${p.lo}, ${p.hi})\nmid = ${p.mid}\n¿Coinciden en ${p.mid}? ${p.verdadero ? "Sí → la respuesta está a la derecha\n  lo = mid + 1 = " + (p.mid + 1) : "No → la respuesta es mid o está a la izquierda\n  hi = mid = " + p.mid}`;
+    if (terminado) txt += `\n\nlo = hi = ${lo}: primer fotograma distinto.\n${mostrados} comprobaciones contra ${busqueda.resultado + 1} de la búsqueda lineal.`;
+  }
+  $("estado").textContent = txt;
+  dibujarMapa(lo, hi, terminado);
+  dibujarBarra(lo, hi, terminado);
+}
+
+// ---------- Dibujo ----------
+function ajustar(c) {
+  const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); fondo = c === mapa ? null : fondo; }
+  const ctx = c.getContext("2d"); ctx.setTransform(r, 0, 0, r, 0, 0);
+  return { ctx, w, h };
+}
+
+function calcularVista(w, h) {
+  // Encuadra las dos trayectorias con un margen.
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const p of datos.original.posiciones.concat(datos.alterada.posiciones)) {
+    x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]);
+  }
+  const m = 0.12 * Math.max(x1 - x0, z1 - z0, 1);
+  x0 -= m; x1 += m; z0 -= m; z1 += m;
+  const s = Math.min(w / (x1 - x0), h / (z1 - z0));
+  const ox = (w - s * (x1 - x0)) / 2, oy = (h - s * (z1 - z0)) / 2;
+  return { a: p => ox + (p[0] - x0) * s, b: p => oy + (p[1] - z0) * s };
+}
+
+function dibujarMapa(lo, hi, terminado) {
+  const { ctx, w, h } = ajustar(mapa);
+  if (!fondo) {
+    vista = calcularVista(w, h);
+    fondo = document.createElement("canvas"); fondo.width = mapa.width; fondo.height = mapa.height;
+    const f = fondo.getContext("2d"); f.setTransform(mapa.width / w, 0, 0, mapa.height / h, 0, 0);
+    f.fillStyle = "#262a31"; f.strokeStyle = "#30353e"; f.lineWidth = 0.5;
+    for (const t of datos.suelo) {
+      f.beginPath();
+      f.moveTo(vista.a([t[0], t[1]]), vista.b([t[0], t[1]]));
+      f.lineTo(vista.a([t[2], t[3]]), vista.b([t[2], t[3]]));
+      f.lineTo(vista.a([t[4], t[5]]), vista.b([t[4], t[5]]));
+      f.closePath(); f.fill(); f.stroke();
+    }
+  }
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(fondo, 0, 0, w, h);
+
+  const A = datos.original.posiciones, B = datos.alterada.posiciones;
+  const div = datos.primera_diferencia_motor ?? n;
+  const linea = (pts, desde, hasta, color, ancho) => {
+    if (hasta - desde < 1) return;
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.lineJoin = "round";
+    ctx.moveTo(vista.a(pts[desde]), vista.b(pts[desde]));
+    for (let i = desde + 1; i < hasta; i++) {
+      // Un salto grande en un solo fotograma es una reaparición: no se une con una línea.
+      const salto = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]) > 300;
+      if (salto) ctx.moveTo(vista.a(pts[i]), vista.b(pts[i]));
+      else ctx.lineTo(vista.a(pts[i]), vista.b(pts[i]));
+    }
+    ctx.stroke();
+  };
+  linea(B, Math.max(div - 1, 0), B.length, getVar("--naranja"), 2.5);
+  linea(A, Math.max(div - 1, 0), A.length, getVar("--azul"), 2.5);
+  linea(A, 0, div, getVar("--comun"), 3.5);
+
+  // Inicio y fin
+  punto(A[0], "#ffffff", 5, "inicio");
+  punto(A[A.length - 1], getVar("--azul"), 5); punto(B[B.length - 1], getVar("--naranja"), 5);
+
+  // Las comprobaciones hechas: un punto en cada partida.
+  for (let i = 0; i < mostrados; i++) {
+    const p = busqueda.pasos[i], ultimo = i === mostrados - 1;
+    const c = p.verdadero ? getVar("--verde") : getVar("--rojo");
+    const r = ultimo ? 8 : 4;
+    punto(A[p.mid], c, r); punto(B[p.mid], c, r);
+    if (ultimo) etiqueta(A[p.mid], `fotograma ${p.mid}`);
+  }
+  if (terminado) {
+    const p = A[busqueda.resultado];
+    ctx.beginPath(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+    ctx.arc(vista.a(p), vista.b(p), 14, 0, 2 * Math.PI); ctx.stroke();
+    etiqueta(p, `se separan en ${busqueda.resultado}`);
+  }
+
+  function punto(p, color, r, texto) {
+    ctx.beginPath(); ctx.fillStyle = color; ctx.strokeStyle = "#111"; ctx.lineWidth = 1.5;
+    ctx.arc(vista.a(p), vista.b(p), r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    if (texto) etiqueta(p, texto);
+  }
+  function etiqueta(p, texto) {
+    ctx.font = "600 13px system-ui"; ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 3;
+    // Que no se salga del lienzo: si no cabe a la derecha, va a la izquierda; si no cabe arriba, abajo.
+    const ancho = ctx.measureText(texto).width;
+    let x = vista.a(p) + 12, y = vista.b(p) - 10;
+    if (x + ancho > w - 4) x = vista.a(p) - 12 - ancho;
+    if (y < 16) y = vista.b(p) + 24;
+    ctx.strokeText(texto, x, y); ctx.fillText(texto, x, y);
+  }
+}
+
+function dibujarBarra(lo, hi, terminado) {
+  const { ctx, w, h } = ajustar(barra);
+  ctx.clearRect(0, 0, w, h);
+  const izq = 16, der = w - 16, y = 30, alto = 26;
+  const X = i => izq + (der - izq) * (i / n);
+  // Toda la barra
+  ctx.fillStyle = "#0f1114"; ctx.fillRect(izq, y, der - izq, alto);
+  // El intervalo que queda
+  ctx.fillStyle = "#3a4560"; ctx.fillRect(X(lo), y, Math.max(X(hi) - X(lo), 2), alto);
+  // Lo descartado ya se ve oscuro (el fondo); marcas de cada comprobación
+  for (let i = 0; i < mostrados; i++) {
+    const p = busqueda.pasos[i];
+    ctx.fillStyle = p.verdadero ? getVar("--verde") : getVar("--rojo");
+    const ultimo = i === mostrados - 1;
+    ctx.fillRect(X(p.mid) - (ultimo ? 2 : 1), y - (ultimo ? 8 : 4), ultimo ? 4 : 2, alto + (ultimo ? 16 : 8));
+  }
+  // Escala
+  ctx.fillStyle = getVar("--tenue"); ctx.font = "12px system-ui"; ctx.textBaseline = "top";
+  ctx.textAlign = "left"; ctx.fillText("0", izq, y + alto + 10);
+  ctx.textAlign = "right"; ctx.fillText(String(n), der, y + alto + 10);
+  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillStyle = "#fff";
+  ctx.fillText(terminado ? `respuesta: ${lo}` : `[lo, hi) = [${lo}, ${hi})`, (X(lo) + X(hi)) / 2, y - 8);
+  if (terminado) {
+    ctx.beginPath(); ctx.fillStyle = "#fff";
+    ctx.moveTo(X(lo), y + alto + 2); ctx.lineTo(X(lo) - 6, y + alto + 12); ctx.lineTo(X(lo) + 6, y + alto + 12); ctx.fill();
+  }
+}
+
+function getVar(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+addEventListener("resize", () => { fondo = null; actualizar(); });
+</script>
+</body>
+</html>
