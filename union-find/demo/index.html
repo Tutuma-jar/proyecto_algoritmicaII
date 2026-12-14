@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Union Find: islas de suelo</title>
+<style>
+  :root {
+    --fondo: #f6f7f9; --panel: #ffffff; --borde: #dde1e6; --texto: #1f2328; --suave: #66707a;
+    --acento: #2f6fdf;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--texto); background: var(--fondo);
+    display: grid; grid-template-rows: auto 1fr; height: 100vh;
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--borde);
+  }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; }
+  .grupo { display: flex; align-items: center; gap: 6px; }
+  button, select, input[type=file] { font: inherit; }
+  button {
+    padding: 5px 12px; border: 1px solid var(--borde); border-radius: 6px;
+    background: #fff; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--acento); }
+  button.principal { background: var(--acento); color: #fff; border-color: var(--acento); }
+  button:disabled { opacity: .45; cursor: default; }
+  select { padding: 4px 6px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; }
+  main { display: grid; grid-template-columns: 1fr 280px; min-height: 0; }
+  #lienzo { position: relative; min-width: 0; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #aviso {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--suave); text-align: center; padding: 24px; pointer-events: none;
+  }
+  aside {
+    border-left: 1px solid var(--borde); background: var(--panel);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .cifras { padding: 14px 16px; border-bottom: 1px solid var(--borde); }
+  .cifra { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .etiqueta { color: var(--suave); font-size: 12px; }
+  .fila { display: flex; gap: 20px; margin-top: 8px; }
+  .fila .cifra { font-size: 18px; }
+  aside h2 { font-size: 13px; margin: 12px 16px 6px; color: var(--suave); font-weight: 600; }
+  #lista { list-style: none; margin: 0; padding: 0 8px 12px; overflow-y: auto; flex: 1; }
+  #lista li {
+    display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 4px;
+    font-variant-numeric: tabular-nums; cursor: default;
+  }
+  #lista li:hover { background: #eef2f7; }
+  .muestra { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.2); flex: none; }
+  .tam { margin-left: auto; }
+  label.check { display: flex; align-items: center; gap: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Union Find: islas de suelo</h1>
+  <div class="grupo">
+    <input type="file" id="archivo" accept=".json,application/json">
+  </div>
+  <div class="grupo">
+    <label for="zona">Zona</label>
+    <select id="zona" disabled></select>
+    <label class="check"><input type="checkbox" id="colorear" checked> Colorear islas</label>
+  </div>
+  <div class="grupo">
+    <button id="animar" class="principal" disabled>Animar</button>
+    <button id="pausa" disabled>Pausa</button>
+    <button id="paso" disabled>Paso</button>
+    <button id="reiniciar" disabled>Reiniciar</button>
+  </div>
+  <div class="grupo">
+    <label for="velocidad">Velocidad</label>
+    <input type="range" id="velocidad" min="0" max="100" value="50">
+    <span id="velTexto" class="etiqueta"></span>
+  </div>
+</header>
+<main>
+  <div id="lienzo">
+    <canvas id="canvas"></canvas>
+    <div id="aviso">Genera el JSON con<br><code>cargo run --release --bin exportar -- 1_1</code><br>y cárgalo con el botón de arriba (está en <code>union-find/salida/</code>).</div>
+  </div>
+  <aside>
+    <div class="cifras">
+      <div class="etiqueta">Islas</div>
+      <div class="cifra" id="numIslas">–</div>
+      <div class="fila">
+        <div><div class="etiqueta">Triángulos</div><div class="cifra" id="numTris">–</div></div>
+        <div><div class="etiqueta">Procesados</div><div class="cifra" id="procesados">–</div></div>
+        <div><div class="etiqueta">Uniones</div><div class="cifra" id="numUniones">–</div></div>
+      </div>
+    </div>
+    <h2>Tamaños de las islas</h2>
+    <ul id="lista"></ul>
+  </aside>
+</main>
+
+<script>
+"use strict";
+
+// =====================================================================================
+// Union Find: la misma idea que src/lib.rs (unión por rango + compresión de caminos).
+// =====================================================================================
+
+class UnionFind {
+  constructor(n) {
+    this.padre = Array.from({ length: n }, (_, i) => i);
+    this.rango = new Uint8Array(n);
+    this.conjuntos = n;
+  }
+  // La raíz de x, dejando todo el camino colgado directamente de ella.
+  find(x) {
+    let raiz = x;
+    while (this.padre[raiz] !== raiz) raiz = this.padre[raiz];
+    while (this.padre[x] !== raiz) { const s = this.padre[x]; this.padre[x] = raiz; x = s; }
+    return raiz;
+  }
+  // Une por rango. Devuelve null si ya estaban juntos, o { raiz, absorbida }:
+  // `absorbida` es la raíz que pasa a colgar de `raiz`.
+  union(a, b) {
+    let ra = this.find(a), rb = this.find(b);
+    if (ra === rb) return null;
+    if (this.rango[ra] < this.rango[rb]) [ra, rb] = [rb, ra];
+    this.padre[rb] = ra;
+    if (this.rango[ra] === this.rango[rb]) this.rango[ra]++;
+    this.conjuntos--;
+    return { raiz: ra, absorbida: rb };
+  }
+}
+
+// Lado sin orientación como un solo número: (min, max).
+const clave = (p, q) => (p < q ? p * 65536 + q : q * 65536 + p);
+
+// Estado del recorrido: se procesa un triángulo cada vez para poder animarlo.
+function nuevoRecorrido(tris) {
+  return { tris, uf: new UnionFind(tris.length), primero: new Map(), siguiente: 0, uniones: 0 };
+}
+
+// Procesa el siguiente triángulo: por cada lado, si otro triángulo ya lo tenía, los une.
+// Devuelve las uniones reales que hizo.
+function procesarSiguiente(rec) {
+  const i = rec.siguiente++;
+  const [a, b, c] = rec.tris[i];
+  const hechas = [];
+  for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+    if (p === q) continue; // triángulo degenerado
+    const k = clave(p, q);
+    const j = rec.primero.get(k);
+    if (j === undefined) { rec.primero.set(k, i); continue; }
+    const u = rec.uf.union(j, i);
+    if (u) { hechas.push(u); rec.uniones++; }
+  }
+  return hechas;
+}
+
+function recorridoCompleto(tris) {
+  const rec = nuevoRecorrido(tris);
+  while (rec.siguiente < tris.length) procesarSiguiente(rec);
+  return rec;
+}
+
+// Islas de un Union Find terminado: [{ raiz, tam }] de mayor a menor.
+function islasOrdenadas(uf, n) {
+  const tam = new Map();
+  for (let i = 0; i < n; i++) { const r = uf.find(i); tam.set(r, (tam.get(r) || 0) + 1); }
+  return [...tam].map(([raiz, t]) => ({ raiz, tam: t })).sort((x, y) => y.tam - x.tam || x.raiz - y.raiz);
+}
+
+// =====================================================================================
+// Colores
+// =====================================================================================
+
+const GRIS = "#b9bec5";
+const SIN_PROCESAR = "#dfe2e6";
+const SUAVE = "#c7d7ea"; // la isla más grande
+const ORO = 137.508;     // ángulo áureo: colores consecutivos bien separados
+
+const colorIsla = (k) => `hsl(${(k * ORO + 10) % 360}, 68%, 50%)`;
+const colorTri = (i) => `hsl(${(i * ORO) % 360}, 62%, 58%)`;
+
+// =====================================================================================
+// Estado de la página
+// =====================================================================================
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+
+let datos = null;     // el JSON
+let zona = null;      // { vertices, tris }
+let colores = [];     // color de cada triángulo
+let resaltada = null; // raíz de la isla resaltada desde la lista
+let raizDe = [];      // raíz final de cada triángulo (para resaltar)
+let ultimo = -1;      // último triángulo procesado en la animación
+
+// Animación
+let rec = null;       // recorrido en curso
+let miembros = null;  // raíz -> triángulos de su conjunto
+let corriendo = false;
+let acumulado = 0, tAnterior = 0;
+
+function trisPorSegundo() { return Math.max(1, Math.round(Math.pow(2, $("velocidad").value / 10))); }
+function actualizarVelocidad() { $("velTexto").textContent = `${trisPorSegundo()} tri/s`; }
+
+// ---- Carga ------------------------------------------------------------------------
+
+$("archivo").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    cargarDatos(JSON.parse(await f.text()));
+  } catch (err) {
+    alert("No se pudo leer el JSON: " + err.message);
+  }
+});
+
+function cargarDatos(d) {
+  if (!d || !Array.isArray(d.zonas)) throw new Error("falta la lista «zonas»");
+  datos = d;
+  const sel = $("zona");
+  sel.innerHTML = "";
+  d.zonas.forEach((z, i) => {
+    const o = document.createElement("option");
+    o.value = i;
+    o.textContent = `${i} (${z.tris.length} triángulos)`;
+    o.disabled = z.tris.length === 0;
+    sel.appendChild(o);
+  });
+  sel.disabled = false;
+  const primera = d.zonas.findIndex((z) => z.tris.length > 0);
+  sel.value = Math.max(0, primera);
+  document.title = `Union Find: ${d.nivel ?? ""}`;
+  elegirZona(+sel.value);
+}
+
+$("zona").addEventListener("change", (e) => elegirZona(+e.target.value));
+$("colorear").addEventListener("change", () => { if (!rec) mostrarResultado(); });
+
+function elegirZona(i) {
+  parar();
+  zona = datos.zonas[i];
+  $("aviso").style.display = zona.tris.length ? "none" : "flex";
+  if (!zona.tris.length) $("aviso").textContent = "Esta zona no tiene triángulos de suelo.";
+  calcularEncuadre();
+  mostrarResultado();
+}
+
+// ---- Resultado final (C.1, C.2, C.4) ---------------------------------------------
+
+function mostrarResultado() {
+  rec = null; ultimo = -1;
+  const n = zona.tris.length;
+  const fin = recorridoCompleto(zona.tris);
+  const islas = islasOrdenadas(fin.uf, n);
+  raizDe = Array.from({ length: n }, (_, i) => fin.uf.find(i));
+
+  const colorDe = new Map(islas.map((isla, k) => [isla.raiz, k === 0 ? SUAVE : colorIsla(k)]));
+  const colorear = $("colorear").checked;
+  colores = raizDe.map((r) => (colorear ? colorDe.get(r) : GRIS));
+
+  $("numIslas").textContent = islas.length;
+  $("numTris").textContent = n;
+  $("procesados").textContent = n;
+  $("numUniones").textContent = fin.uniones;
+  pintarLista(islas, colorDe);
+  botones();
+  dibujar();
+}
+
+function pintarLista(islas, colorDe) {
+  const ul = $("lista");
+  ul.innerHTML = "";
+  islas.forEach((isla, k) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="muestra"></span><span>Isla ${k + 1}</span><span class="tam"></span>`;
+    li.querySelector(".muestra").style.background = colorDe.get(isla.raiz);
+    li.querySelector(".tam").textContent = `${isla.tam} ${isla.tam === 1 ? "triángulo" : "triángulos"}`;
+    li.addEventListener("mouseenter", () => { if (!rec) { resaltada = isla.raiz; dibujar(); } });
+    li.addEventListener("mouseleave", () => { resaltada = null; dibujar(); });
+    ul.appendChild(li);
+  });
+}
+
+// ---- Animación (C.3) -------------------------------------------------------------
+
+function empezarAnimacion() {
+  const n = zona.tris.length;
+  rec = nuevoRecorrido(zona.tris);
+  miembros = new Map(Array.from({ length: n }, (_, i) => [i, [i]]));
+  colores = Array(n).fill(SIN_PROCESAR);
+  resaltada = null; ultimo = -1;
+  $("lista").innerHTML = "";
+  marcadores();
+}
+
+function paso() {
+  if (!rec || rec.siguiente >= zona.tris.length) return false;
+  const i = rec.siguiente;
+  colores[i] = colorTri(i); // entra como isla de un triángulo, con su propio color
+  for (const { raiz, absorbida } of procesarSiguiente(rec)) {
+    // El conjunto absorbido toma el color del que lo absorbe.
+    const c = colores[raiz];
+    const deRaiz = miembros.get(raiz);
+    for (const t of miembros.get(absorbida)) { colores[t] = c; deRaiz.push(t); }
+    miembros.delete(absorbida);
+  }
+  ultimo = i;
+  return true;
+}
+
+function marcadores() {
+  const n = zona.tris.length;
+  // Al empezar, cada triángulo es su propia isla; cada unión resta una.
+  $("numIslas").textContent = n - rec.uniones;
+  $("numTris").textContent = n;
+  $("procesados").textContent = rec.siguiente;
+  $("numUniones").textContent = rec.uniones;
+}
+
+function bucle(t) {
+  if (!corriendo) return;
+  acumulado += ((t - tAnterior) / 1000) * trisPorSegundo();
+  tAnterior = t;
+  let k = Math.floor(acumulado);
+  acumulado -= k;
+  while (k-- > 0 && paso());
+  marcadores();
+  dibujar();
+  if (rec.siguiente >= zona.tris.length) { terminar(); return; }
+  requestAnimationFrame(bucle);
+}
+
+function terminar() {
+  corriendo = false;
+  setTimeout(() => { if (rec && rec.siguiente >= zona.tris.length) mostrarResultado(); }, 600);
+  botones();
+}
+
+function arrancar() {
+  if (!rec || rec.siguiente >= zona.tris.length) empezarAnimacion();
+  corriendo = true;
+  acumulado = 0;
+  tAnterior = performance.now();
+  botones();
+  requestAnimationFrame(bucle);
+}
+
+function parar() { corriendo = false; botones(); }
+
+$("animar").addEventListener("click", () => { empezarAnimacion(); arrancar(); });
+$("pausa").addEventListener("click", () => (corriendo ? parar() : arrancar()));
+$("paso").addEventListener("click", () => {
+  parar();
+  if (!rec) { empezarAnimacion(); dibujar(); }
+  paso();
+  marcadores();
+  dibujar();
+  if (rec.siguiente >= zona.tris.length) terminar();
+});
+$("reiniciar").addEventListener("click", () => { parar(); mostrarResultado(); });
+$("velocidad").addEventListener("input", actualizarVelocidad);
+
+function botones() {
+  const hay = !!zona && zona.tris.length > 0;
+  const enCurso = !!rec && rec.siguiente < zona.tris.length;
+  $("animar").disabled = !hay;
+  $("paso").disabled = !hay;
+  $("pausa").disabled = !enCurso;
+  $("pausa").textContent = corriendo ? "Pausa" : "Seguir";
+  $("reiniciar").disabled = !rec;
+}
+
+// ---- Dibujo ----------------------------------------------------------------------
+
+let encuadre = null;
+
+// Rectángulo (x, z) que cubren los vértices usados por los triángulos de suelo.
+function calcularEncuadre() {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const t of zona.tris) for (const v of t) {
+    const [x, , z] = zona.vertices[v];
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  encuadre = isFinite(x0) ? { x0, z0, x1, z1 } : null;
+}
+
+function dibujar() {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (!zona || !encuadre) return;
+
+  // Vista desde arriba: x a la derecha, z hacia abajo, con el zoom ajustado a la pantalla.
+  const m = 20;
+  const dx = Math.max(1, encuadre.x1 - encuadre.x0), dz = Math.max(1, encuadre.z1 - encuadre.z0);
+  const s = Math.min((W - 2 * m) / dx, (H - 2 * m) / dz);
+  const ox = (W - dx * s) / 2, oz = (H - dz * s) / 2;
+  const px = (x) => ox + (x - encuadre.x0) * s;
+  const pz = (z) => oz + (z - encuadre.z0) * s;
+
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 0.6;
+  ctx.strokeStyle = "rgba(30, 35, 40, 0.35)";
+  zona.tris.forEach((t, i) => {
+    const [a, b, c] = t.map((v) => zona.vertices[v]);
+    ctx.beginPath();
+    ctx.moveTo(px(a[0]), pz(a[2]));
+    ctx.lineTo(px(b[0]), pz(b[2]));
+    ctx.lineTo(px(c[0]), pz(c[2]));
+    ctx.closePath();
+    ctx.globalAlpha = resaltada === null || raizDe[i] === resaltada ? 1 : 0.15;
+    ctx.fillStyle = colores[i];
+    ctx.fill();
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // El triángulo que se acaba de procesar, con borde marcado.
+  if (rec && ultimo >= 0) {
+    const [a, b, c] = zona.tris[ultimo].map((v) => zona.vertices[v]);
+    ctx.beginPath();
+    ctx.moveTo(px(a[0]), pz(a[2]));
+    ctx.lineTo(px(b[0]), pz(b[2]));
+    ctx.lineTo(px(c[0]), pz(c[2]));
+    ctx.closePath();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#111";
+    ctx.stroke();
+  }
+}
+
+window.addEventListener("resize", dibujar);
+actualizarVelocidad();
+dibujar();
+</script>
+</body>
+</html>

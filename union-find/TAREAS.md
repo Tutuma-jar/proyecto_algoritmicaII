@@ -182,14 +182,14 @@ generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de
 clic. Para la animación, la demo puede tener **su propia versión en JavaScript** de Union Find: es el
 mismo algoritmo y facilita animar paso a paso.
 
-- [ ] **C.1** Dibuja la zona vista desde arriba (x, z), con todos los triángulos de suelo en gris y el
+- [x] **C.1** Dibuja la zona vista desde arriba (x, z), con todos los triángulos de suelo en gris y el
   zoom ajustado a la pantalla.
-- [ ] **C.2** Colorea cada isla con un color distinto. La más grande, en un color suave.
-- [ ] **C.3** Un selector de zona y un botón **"Animar"** que procesa los triángulos uno a uno:
+- [x] **C.2** Colorea cada isla con un color distinto. La más grande, en un color suave.
+- [x] **C.3** Un selector de zona y un botón **"Animar"** que procesa los triángulos uno a uno:
   - Cada unión cambia el color del conjunto absorbido al del que lo absorbe.
   - Velocidad ajustable y botones de pausa y paso a paso.
   - Un contador de islas que va bajando con cada unión.
-- [ ] **C.4** Un panel lateral con el número de islas y la lista de sus tamaños, ordenada.
+- [x] **C.4** Un panel lateral con el número de islas y la lista de sus tamaños, ordenada.
 
 ---
 
@@ -245,7 +245,7 @@ Para profundizar en la explicación de las optimizaciones:
   nodos y flechas al padre, con un interruptor **ingenuo / optimizado** para que se vea la diferencia
   de profundidad.
 - [ ] En la demo, al hacer clic en un triángulo, mostrar el camino que recorre `find` hasta la raíz.
-- [ ] En la demo, al pasar el ratón por una isla de la lista, resaltarla en el mapa.
+- [x] En la demo, al pasar el ratón por una isla de la lista, resaltarla en el mapa.
 
 Más allá de la tarea:
 
