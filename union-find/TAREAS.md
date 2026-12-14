@@ -133,26 +133,26 @@ Datos útiles:
 En `src/lib.rs`. **No uses nada de openpatterson aquí**: solo recibe triángulos como `[u16; 3]`. Así
 el algoritmo queda limpio y se puede explicar solo.
 
-- [ ] **B.1** `struct UnionFind { padre: Vec<usize>, rango: Vec<u8> }` con:
+- [x] **B.1** `struct UnionFind { padre: Vec<usize>, rango: Vec<u8> }` con:
   - `new(n)`: cada elemento es su propio padre.
   - `find(x)`: devuelve la raíz **con compresión de caminos**.
   - `union(a, b)`: une las dos raíces **por rango** (el árbol bajo cuelga del alto). Devuelve si
     realmente unió algo.
   - `componentes()`: cuántos conjuntos quedan.
-- [ ] **B.2** `fn islas(tris: &[[u16; 3]]) -> Vec<usize>`: devuelve, para cada triángulo, el
+- [x] **B.2** `fn islas(tris: &[[u16; 3]]) -> Vec<usize>`: devuelve, para cada triángulo, el
   identificador de su isla.
   - Dos triángulos están conectados si **comparten un lado** (dos vértices), no solo uno.
   - Para encontrarlos sin comparar todos con todos (O(n²)), usa un
     `HashMap<(u16, u16), usize>` de **lado → primer triángulo que lo tiene**. Guarda el lado sin
     orientación: `(a.min(b), a.max(b))`.
-- [ ] **B.3** Una función que, además del resultado, devuelva la **lista de uniones en orden** (pares
+- [x] **B.3** Una función que, además del resultado, devuelva la **lista de uniones en orden** (pares
   de triángulos que se unieron). La demo la usa para animar.
-- [ ] **B.4** Tests (`cargo test`):
-  - [ ] Dos cuadrados separados (2 triángulos cada uno) → 2 islas.
-  - [ ] Una tira de 10 triángulos → 1 isla.
-  - [ ] Un triángulo suelto → 1 isla de tamaño 1.
-  - [ ] Dos triángulos que **solo comparten un vértice** → 2 islas.
-  - [ ] Con datos reales (test que se salta si no hay `OPENPATTERSON_DISC`): en cada zona de `1_1`,
+- [x] **B.4** Tests (`cargo test`):
+  - [x] Dos cuadrados separados (2 triángulos cada uno) → 2 islas.
+  - [x] Una tira de 10 triángulos → 1 isla.
+  - [x] Un triángulo suelto → 1 isla de tamaño 1.
+  - [x] Dos triángulos que **solo comparten un vértice** → 2 islas.
+  - [x] Con datos reales (test que se salta si no hay `OPENPATTERSON_DISC`): en cada zona de `1_1`,
     la suma de los tamaños de las islas es igual al número de triángulos de suelo.
 
 > **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
