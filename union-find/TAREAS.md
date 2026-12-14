@@ -57,8 +57,8 @@ union-find/
 
 ## Bloque 0: preparación
 
-- [ ] **0.1** Crea el proyecto dentro de `union-find/`: `cargo init --lib --name union_find`.
-- [ ] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
+- [x] **0.1** Crea el proyecto dentro de `union-find/`: `cargo init --lib --name union_find`.
+- [x] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
   ```toml
   [dependencies]
   disc = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
@@ -67,10 +67,10 @@ union-find/
   serde = { version = "1", features = ["derive"] }
   serde_json = "1"
   ```
-- [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+- [x] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
+- [x] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
   de `union-find/`. Las rutas como `salida/` son relativas a esa carpeta.
-- [ ] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
+- [x] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 
@@ -114,17 +114,17 @@ Datos útiles:
 
 ### Tareas
 
-- [ ] **A.1** Lee el nivel del argumento de la línea de comandos (por defecto `1_1`).
-- [ ] **A.2** Por cada zona, quédate solo con los triángulos de suelo.
-- [ ] **A.3** Exporta un JSON con un formato como este (puedes cambiarlo si lo documentas):
+- [x] **A.1** Lee el nivel del argumento de la línea de comandos (por defecto `1_1`).
+- [x] **A.2** Por cada zona, quédate solo con los triángulos de suelo.
+- [x] **A.3** Exporta un JSON con un formato como este (puedes cambiarlo si lo documentas):
   ```json
   { "nivel": "1_1",
     "zonas": [ { "rect": [x0, z0, x1, z1],
                  "vertices": [[x, y, z], ...],
                  "tris": [[a, b, c], ...] } ] }
   ```
-- [ ] **A.4** Imprime un resumen por consola: zonas y triángulos de suelo por zona.
-- [ ] **A.5** Opcional: un modo `--todos` que exporte los 24 niveles.
+- [x] **A.4** Imprime un resumen por consola: zonas y triángulos de suelo por zona.
+- [x] **A.5** Opcional: un modo `--todos` que exporte los 24 niveles.
 
 ---
 
