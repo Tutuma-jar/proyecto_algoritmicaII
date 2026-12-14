@@ -57,8 +57,8 @@ union-find/
 
 ## Bloque 0: preparación
 
-- [ ] **0.1** Crea el proyecto dentro de `union-find/`: `cargo init --lib --name union_find`.
-- [ ] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
+- [x] **0.1** Crea el proyecto dentro de `union-find/`: `cargo init --lib --name union_find`.
+- [x] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
   ```toml
   [dependencies]
   disc = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
@@ -67,10 +67,10 @@ union-find/
   serde = { version = "1", features = ["derive"] }
   serde_json = "1"
   ```
-- [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+- [x] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
+- [x] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
   de `union-find/`. Las rutas como `salida/` son relativas a esa carpeta.
-- [ ] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
+- [x] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 
@@ -114,17 +114,17 @@ Datos útiles:
 
 ### Tareas
 
-- [ ] **A.1** Lee el nivel del argumento de la línea de comandos (por defecto `1_1`).
-- [ ] **A.2** Por cada zona, quédate solo con los triángulos de suelo.
-- [ ] **A.3** Exporta un JSON con un formato como este (puedes cambiarlo si lo documentas):
+- [x] **A.1** Lee el nivel del argumento de la línea de comandos (por defecto `1_1`).
+- [x] **A.2** Por cada zona, quédate solo con los triángulos de suelo.
+- [x] **A.3** Exporta un JSON con un formato como este (puedes cambiarlo si lo documentas):
   ```json
   { "nivel": "1_1",
     "zonas": [ { "rect": [x0, z0, x1, z1],
                  "vertices": [[x, y, z], ...],
                  "tris": [[a, b, c], ...] } ] }
   ```
-- [ ] **A.4** Imprime un resumen por consola: zonas y triángulos de suelo por zona.
-- [ ] **A.5** Opcional: un modo `--todos` que exporte los 24 niveles.
+- [x] **A.4** Imprime un resumen por consola: zonas y triángulos de suelo por zona.
+- [x] **A.5** Opcional: un modo `--todos` que exporte los 24 niveles.
 
 ---
 
@@ -133,26 +133,26 @@ Datos útiles:
 En `src/lib.rs`. **No uses nada de openpatterson aquí**: solo recibe triángulos como `[u16; 3]`. Así
 el algoritmo queda limpio y se puede explicar solo.
 
-- [ ] **B.1** `struct UnionFind { padre: Vec<usize>, rango: Vec<u8> }` con:
+- [x] **B.1** `struct UnionFind { padre: Vec<usize>, rango: Vec<u8> }` con:
   - `new(n)`: cada elemento es su propio padre.
   - `find(x)`: devuelve la raíz **con compresión de caminos**.
   - `union(a, b)`: une las dos raíces **por rango** (el árbol bajo cuelga del alto). Devuelve si
     realmente unió algo.
   - `componentes()`: cuántos conjuntos quedan.
-- [ ] **B.2** `fn islas(tris: &[[u16; 3]]) -> Vec<usize>`: devuelve, para cada triángulo, el
+- [x] **B.2** `fn islas(tris: &[[u16; 3]]) -> Vec<usize>`: devuelve, para cada triángulo, el
   identificador de su isla.
   - Dos triángulos están conectados si **comparten un lado** (dos vértices), no solo uno.
   - Para encontrarlos sin comparar todos con todos (O(n²)), usa un
     `HashMap<(u16, u16), usize>` de **lado → primer triángulo que lo tiene**. Guarda el lado sin
     orientación: `(a.min(b), a.max(b))`.
-- [ ] **B.3** Una función que, además del resultado, devuelva la **lista de uniones en orden** (pares
+- [x] **B.3** Una función que, además del resultado, devuelva la **lista de uniones en orden** (pares
   de triángulos que se unieron). La demo la usa para animar.
-- [ ] **B.4** Tests (`cargo test`):
-  - [ ] Dos cuadrados separados (2 triángulos cada uno) → 2 islas.
-  - [ ] Una tira de 10 triángulos → 1 isla.
-  - [ ] Un triángulo suelto → 1 isla de tamaño 1.
-  - [ ] Dos triángulos que **solo comparten un vértice** → 2 islas.
-  - [ ] Con datos reales (test que se salta si no hay `OPENPATTERSON_DISC`): en cada zona de `1_1`,
+- [x] **B.4** Tests (`cargo test`):
+  - [x] Dos cuadrados separados (2 triángulos cada uno) → 2 islas.
+  - [x] Una tira de 10 triángulos → 1 isla.
+  - [x] Un triángulo suelto → 1 isla de tamaño 1.
+  - [x] Dos triángulos que **solo comparten un vértice** → 2 islas.
+  - [x] Con datos reales (test que se salta si no hay `OPENPATTERSON_DISC`): en cada zona de `1_1`,
     la suma de los tamaños de las islas es igual al número de triángulos de suelo.
 
 > **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
@@ -182,14 +182,14 @@ generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de
 clic. Para la animación, la demo puede tener **su propia versión en JavaScript** de Union Find: es el
 mismo algoritmo y facilita animar paso a paso.
 
-- [ ] **C.1** Dibuja la zona vista desde arriba (x, z), con todos los triángulos de suelo en gris y el
+- [x] **C.1** Dibuja la zona vista desde arriba (x, z), con todos los triángulos de suelo en gris y el
   zoom ajustado a la pantalla.
-- [ ] **C.2** Colorea cada isla con un color distinto. La más grande, en un color suave.
-- [ ] **C.3** Un selector de zona y un botón **"Animar"** que procesa los triángulos uno a uno:
+- [x] **C.2** Colorea cada isla con un color distinto. La más grande, en un color suave.
+- [x] **C.3** Un selector de zona y un botón **"Animar"** que procesa los triángulos uno a uno:
   - Cada unión cambia el color del conjunto absorbido al del que lo absorbe.
   - Velocidad ajustable y botones de pausa y paso a paso.
   - Un contador de islas que va bajando con cada unión.
-- [ ] **C.4** Un panel lateral con el número de islas y la lista de sus tamaños, ordenada.
+- [x] **C.4** Un panel lateral con el número de islas y la lista de sus tamaños, ordenada.
 
 ---
 
@@ -245,7 +245,7 @@ Para profundizar en la explicación de las optimizaciones:
   nodos y flechas al padre, con un interruptor **ingenuo / optimizado** para que se vea la diferencia
   de profundidad.
 - [ ] En la demo, al hacer clic en un triángulo, mostrar el camino que recorre `find` hasta la raíz.
-- [ ] En la demo, al pasar el ratón por una isla de la lista, resaltarla en el mapa.
+- [x] En la demo, al pasar el ratón por una isla de la lista, resaltarla en el mapa.
 
 Más allá de la tarea:
 
