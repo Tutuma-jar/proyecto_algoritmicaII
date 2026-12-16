@@ -166,19 +166,19 @@ generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de
 
 ### Modo pizarra (para explicar la idea)
 
-- [ ] **C.1** Un triángulo grande con **vértices que se pueden arrastrar** con el ratón.
-- [ ] **C.2** Un punto que sigue al ratón. Cada lado del triángulo se colorea según el signo de su
+- [x] **C.1** Un triángulo grande con **vértices que se pueden arrastrar** con el ratón.
+- [x] **C.2** Un punto que sigue al ratón. Cada lado del triángulo se colorea según el signo de su
   producto cruz con el punto (verde si es positivo, rojo si es negativo y amarillo si es 0), y los tres
   valores se ven en pantalla.
-- [ ] **C.3** El triángulo se rellena cuando el punto está dentro. Se dibujan las flechas `a→b`, `b→c`
+- [x] **C.3** El triángulo se rellena cuando el punto está dentro. Se dibujan las flechas `a→b`, `b→c`
   y `c→a` para que se vea el sentido de giro.
-- [ ] **C.4** Un botón que invierte el orden de los vértices, para mostrar que el resultado no cambia.
+- [x] **C.4** Un botón que invierte el orden de los vértices, para mostrar que el resultado no cambia.
 
 ### Modo nivel (el caso real)
 
-- [ ] **C.5** Carga el JSON de `exportar` y dibuja el suelo visto desde arriba (`x`, `z`). El color de
+- [x] **C.5** Carga el JSON de `exportar` y dibuja el suelo visto desde arriba (`x`, `z`). El color de
   cada triángulo indica su altura (claro = alto).
-- [ ] **C.6** Al mover el ratón: se resalta el triángulo que hay debajo, se muestra su índice y la
+- [x] **C.6** Al mover el ratón: se resalta el triángulo que hay debajo, se muestra su índice y la
   altura del suelo en ese punto.
 
 ---
