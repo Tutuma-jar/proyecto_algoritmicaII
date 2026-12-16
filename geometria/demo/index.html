@@ -67,6 +67,13 @@
       <div class="fila"><span>Triángulo</span><b id="n-tri">–</b></div>
       <div class="fila"><span>Altura del suelo (y)</span><b id="n-y">–</b></div>
       <div class="fila"><span>Suelos en ese punto</span><b id="n-n">–</b></div>
+      <h2>Triángulos probados</h2>
+      <div class="fila"><span>Sin descarte por caja</span><b id="n-todos">–</b></div>
+      <div class="fila"><span>Con descarte por caja</span><b id="n-caja">–</b></div>
+      <div class="fila"><span>Trabajo ahorrado</span><b id="n-ahorro">–</b></div>
+      <h2>Corte lateral (z fija)</h2>
+      <canvas id="lateral" width="268" height="140" style="width:100%;height:140px;background:#14171c;border:1px solid #2c323c;border-radius:6px"></canvas>
+      <p class="nota">Altura del suelo a lo largo de x, con la z del cursor. Línea azul: el suelo más alto (el que gana). Puntos grises: los otros suelos.</p>
       <h2>Nivel</h2>
       <div id="n-info" class="nota">Genera el JSON con<br><code>cargo run --release --bin exportar -- 1_1</code><br>y cárgalo con el botón de arriba.</div>
       <h2>Cómo leerlo</h2>
@@ -261,30 +268,87 @@ function dibujarNivel() {
   }
 }
 
+// `cuentas`: sin descarte se probarían todos los triángulos (3 productos cruz cada uno); con descarte,
+// solo los que pasan la caja delimitadora (el resto se descarta con 4 comparaciones).
 function buscarSuelo(px, pz) {
   const p = [Math.round(px), Math.round(pz)];
-  let mejor = null, cuantos = 0;
+  let mejor = null, cuantos = 0, enCajaN = 0;
   for (const t of nivel.tris) {
     const [a, b, c] = t.xz;
+    if (!enCaja(p, a, b, c)) continue;
+    enCajaN++;
     if (!dentro(p, a, b, c)) continue;
     const y = altura(p, t);
     cuantos++;
     if (!mejor || y < mejor.y) mejor = { t, y };
   }
-  return mejor ? { ...mejor, cuantos, p } : null;
+  const cuentas = { todos: nivel.tris.length, caja: enCajaN };
+  return mejor ? { ...mejor, cuantos, p, cuentas } : { t: null, y: null, cuantos: 0, p, cuentas };
+}
+
+// Corte vertical: la altura del suelo a lo largo de x, con la z del punto fija.
+const lat = document.getElementById("lateral"), lctx = lat.getContext("2d");
+function dibujarLateral(wx, wz, h) {
+  const w = lat.width, hh = lat.height;
+  lctx.clearRect(0, 0, w, hh); lctx.fillStyle = "#14171c"; lctx.fillRect(0, 0, w, hh);
+  if (!nivel || wx === null) return;
+  const ancho = Math.max(w / vista.s, 50), n = 134, x0 = wx - ancho/2;
+  const cols = [], zc = Math.round(wz);
+  // Solo los triángulos que cruzan la recta z = constante (el resto no puede contener ningún punto del corte).
+  const cand = nivel.tris.filter(t => t.xz.some(q => q[1] <= zc) && t.xz.some(q => q[1] >= zc));
+  let ymin = Infinity, ymax = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const p = [Math.round(x0 + ancho*i/(n-1)), zc], ys = [];
+    for (const t of cand) {
+      const [a, b, c] = t.xz;
+      if (dentro(p, a, b, c)) ys.push(altura(p, t));
+    }
+    cols.push(ys);
+    for (const y of ys) { ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
+  }
+  if (h && h.y !== null) { ymin = Math.min(ymin, h.y); ymax = Math.max(ymax, h.y); }
+  lctx.font = "11px system-ui"; lctx.textAlign = "left";
+  if (!isFinite(ymin)) { lctx.fillStyle = "#9aa4b2"; lctx.fillText("sin suelo en este corte", 8, 20); return; }
+  const pad = 14, rango = Math.max(ymax - ymin, 20);
+  const X = i => (i / (n-1)) * (w - 2*pad) + pad, Y = y => pad + (y - ymin) / rango * (hh - 2*pad);
+  lctx.fillStyle = "rgba(154,164,178,.45)";
+  cols.forEach((ys, i) => ys.forEach(y => lctx.fillRect(X(i)-1, Y(y)-1, 2, 2)));
+  lctx.strokeStyle = "#4cc2ff"; lctx.lineWidth = 2; lctx.beginPath();
+  let pen = false;
+  cols.forEach((ys, i) => {
+    if (!ys.length) { pen = false; return; }
+    const y = Math.min(...ys);
+    if (pen) lctx.lineTo(X(i), Y(y)); else lctx.moveTo(X(i), Y(y));
+    pen = true;
+  });
+  lctx.stroke();
+  const xc = X((n-1)/2);
+  lctx.strokeStyle = "#ffd23f"; lctx.setLineDash([4, 3]); lctx.lineWidth = 1;
+  lctx.beginPath(); lctx.moveTo(xc, 0); lctx.lineTo(xc, hh); lctx.stroke(); lctx.setLineDash([]);
+  if (h && h.y !== null) { lctx.fillStyle = "#ffd23f"; lctx.beginPath(); lctx.arc(xc, Y(h.y), 5, 0, 7); lctx.fill(); }
+  lctx.fillStyle = "#9aa4b2";
+  lctx.fillText(`y ${Math.round(ymin)} (alto)`, 4, 11); lctx.fillText(`y ${Math.round(ymax)}`, 4, hh - 4);
 }
 
 function actualizarPanelNivel() {
   const q = id => document.getElementById(id);
-  if (!nivel || !mouse.dentro) { for (const id of ["n-pos", "n-zona", "n-tri", "n-y", "n-n"]) q(id).textContent = "–"; return; }
+  if (!nivel || !mouse.dentro) {
+    for (const id of ["n-pos", "n-zona", "n-tri", "n-y", "n-n", "n-todos", "n-caja", "n-ahorro"]) q(id).textContent = "–";
+    dibujarLateral(null); return;
+  }
   const [wx, wz] = aMundo(mouse.x, mouse.y);
   const h = buscarSuelo(wx, wz);
-  nivel.hover = h;
+  nivel.hover = h.t ? h : null;
   q("n-pos").textContent = `${Math.round(wx)}, ${Math.round(wz)}`;
-  q("n-zona").textContent = h ? h.t.zona : "–";
-  q("n-tri").textContent = h ? `#${h.t.idx}` : "sin suelo";
-  q("n-y").textContent = h ? h.y : "–";
-  q("n-n").textContent = h ? h.cuantos : 0;
+  q("n-zona").textContent = h.t ? h.t.zona : "–";
+  q("n-tri").textContent = h.t ? `#${h.t.idx}` : "sin suelo";
+  q("n-y").textContent = h.t ? h.y : "–";
+  q("n-n").textContent = h.cuantos;
+  const { todos, caja } = h.cuentas;
+  q("n-todos").textContent = todos;
+  q("n-caja").textContent = caja;
+  q("n-ahorro").textContent = (100 * (1 - caja / todos)).toFixed(1) + " %";
+  dibujarLateral(wx, wz, h);
 }
 
 // ---------- Bucle de dibujo ----------
