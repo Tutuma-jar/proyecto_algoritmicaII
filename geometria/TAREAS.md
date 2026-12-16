@@ -253,7 +253,7 @@ match sim::suelo::suelo(&esc, pos) {
 - [x] Documenta **por qué** difieren los que no coinciden. Algunas pistas: el juego original solo mira
   el vértice 0 para el mínimo de X en su descarte por caja; el motor elige entre varias zonas con sus
   propias reglas; los bordes compartidos entre triángulos.
-- [ ] Una diapositiva de validación: tu versión contra la del motor, y por qué difieren los casos raros.
+- [x] Una diapositiva de validación: tu versión contra la del motor, y por qué difieren los casos raros.
 - [x] En la demo, un contador de **cuántos triángulos se probaron**: sin descarte por caja (todos) y con
   descarte. Se ve cuánto trabajo ahorra.
 - [x] En la demo, una vista lateral pequeña: un corte vertical bajo el cursor que muestra la altura del
