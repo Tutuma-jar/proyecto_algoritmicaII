@@ -1,4 +1,4 @@
-# Geometría computacional: ¿sobre qué triángulo estoy parado?
+﻿# Geometría computacional: ¿sobre qué triángulo estoy parado?
 
 **Responsable:** Mateo Díaz
 **Rama:** `geometria`
@@ -58,8 +58,8 @@ geometria/
 
 ## Bloque 0: preparación
 
-- [ ] **0.1** Crea el proyecto dentro de `geometria/`: `cargo init --lib --name geometria`.
-- [ ] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
+- [x] **0.1** Crea el proyecto dentro de `geometria/`: `cargo init --lib --name geometria`.
+- [x] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
   ```toml
   [dependencies]
   disc = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
@@ -68,10 +68,10 @@ geometria/
   serde = { version = "1", features = ["derive"] }
   serde_json = "1"
   ```
-- [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+- [x] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
+- [x] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
   de `geometria/`. Las rutas como `salida/` son relativas a esa carpeta.
-- [ ] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
+- [x] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 
@@ -108,9 +108,9 @@ Datos útiles:
 - Las zonas pueden solaparse en x y z (por ejemplo, un puente sobre un camino): un mismo `(x, z)` puede
   tener varios suelos a distintas alturas.
 
-- [ ] **A1.1** Exporta un JSON por nivel con, por zona, los vértices y los triángulos de suelo (índices
+- [x] **A1.1** Exporta un JSON por nivel con, por zona, los vértices y los triángulos de suelo (índices
   + normal + `d`).
-- [ ] **A1.2** Imprime un resumen: zonas y triángulos de suelo por zona.
+- [x] **A1.2** Imprime un resumen: zonas y triángulos de suelo por zona.
 
 ---
 
@@ -119,23 +119,23 @@ Datos útiles:
 En `src/lib.rs`. **No uses nada de openpatterson aquí**: trabaja con tus propios tipos (puntos como
 `[i64; 2]` o `[i64; 3]`). Usa `i64` para que los productos no se desborden.
 
-- [ ] **B.1** `fn cruz(a, b, p) -> i64`: el producto cruz 2D de `(b - a)` y `(p - a)` en el plano
+- [x] **B.1** `fn cruz(a, b, p) -> i64`: el producto cruz 2D de `(b - a)` y `(p - a)` en el plano
   `x-z`. Positivo, negativo o cero según de qué lado de `a→b` queda `p`.
-- [ ] **B.2** `fn dentro(p, a, b, c) -> bool`: el punto está dentro (o en el borde) si los tres
+- [x] **B.2** `fn dentro(p, a, b, c) -> bool`: el punto está dentro (o en el borde) si los tres
   productos cruz **no tienen signos opuestos**. Tiene que funcionar con triángulos en **los dos
   sentidos de giro** (horario y antihorario).
-- [ ] **B.3** Un descarte rápido por **caja delimitadora**: si `p` está fuera del rectángulo mínimo del
+- [x] **B.3** Un descarte rápido por **caja delimitadora**: si `p` está fuera del rectángulo mínimo del
   triángulo, se descarta sin calcular productos cruz.
-- [ ] **B.4** `fn altura(p, tri) -> i32`: la `y` del plano del triángulo en `(x, z)`, despejada de la
+- [x] **B.4** `fn altura(p, tri) -> i32`: la `y` del plano del triángulo en `(x, z)`, despejada de la
   ecuación del plano. Cuidado con los triángulos casi verticales (`n.y` cerca de 0).
-- [ ] **B.5** `fn suelo_en(p, triangulos) -> Option<(indice, altura)>`: de todos los triángulos de suelo
+- [x] **B.5** `fn suelo_en(p, triangulos) -> Option<(indice, altura)>`: de todos los triángulos de suelo
   que contienen `p`, el más alto (la `y` más pequeña).
-- [ ] **B.6** Tests (`cargo test`):
-  - [ ] Un punto claramente dentro, uno claramente fuera, uno en un lado y uno en un vértice.
-  - [ ] El mismo triángulo con los vértices en orden horario y antihorario da el mismo resultado.
-  - [ ] Un triángulo degenerado (tres puntos en línea) no contiene ningún punto "dentro".
-  - [ ] Una rampa: la altura en el centro es el promedio de los extremos.
-  - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): en `1_1`, todo triángulo de suelo
+- [x] **B.6** Tests (`cargo test`):
+  - [x] Un punto claramente dentro, uno claramente fuera, uno en un lado y uno en un vértice.
+  - [x] El mismo triángulo con los vértices en orden horario y antihorario da el mismo resultado.
+  - [x] Un triángulo degenerado (tres puntos en línea) no contiene ningún punto "dentro".
+  - [x] Una rampa: la altura en el centro es el promedio de los extremos.
+  - [x] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): en `1_1`, todo triángulo de suelo
     contiene a su propio centro (baricentro).
 
 > **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
@@ -166,19 +166,19 @@ generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de
 
 ### Modo pizarra (para explicar la idea)
 
-- [ ] **C.1** Un triángulo grande con **vértices que se pueden arrastrar** con el ratón.
-- [ ] **C.2** Un punto que sigue al ratón. Cada lado del triángulo se colorea según el signo de su
+- [x] **C.1** Un triángulo grande con **vértices que se pueden arrastrar** con el ratón.
+- [x] **C.2** Un punto que sigue al ratón. Cada lado del triángulo se colorea según el signo de su
   producto cruz con el punto (verde si es positivo, rojo si es negativo y amarillo si es 0), y los tres
   valores se ven en pantalla.
-- [ ] **C.3** El triángulo se rellena cuando el punto está dentro. Se dibujan las flechas `a→b`, `b→c`
+- [x] **C.3** El triángulo se rellena cuando el punto está dentro. Se dibujan las flechas `a→b`, `b→c`
   y `c→a` para que se vea el sentido de giro.
-- [ ] **C.4** Un botón que invierte el orden de los vértices, para mostrar que el resultado no cambia.
+- [x] **C.4** Un botón que invierte el orden de los vértices, para mostrar que el resultado no cambia.
 
 ### Modo nivel (el caso real)
 
-- [ ] **C.5** Carga el JSON de `exportar` y dibuja el suelo visto desde arriba (`x`, `z`). El color de
+- [x] **C.5** Carga el JSON de `exportar` y dibuja el suelo visto desde arriba (`x`, `z`). El color de
   cada triángulo indica su altura (claro = alto).
-- [ ] **C.6** Al mover el ratón: se resalta el triángulo que hay debajo, se muestra su índice y la
+- [x] **C.6** Al mover el ratón: se resalta el triángulo que hay debajo, se muestra su índice y la
   altura del suelo en ese punto.
 
 ---
@@ -199,7 +199,7 @@ Guion sugerido (10-12 diapositivas):
 10. Complejidad: O(1) por triángulo; con descarte o con una rejilla espacial, solo se prueban unos
     pocos.
 
-- [ ] **D.1** Diapositivas en `presentacion/`.
+- [x] **D.1** Diapositivas en `presentacion/`.
 - [ ] **D.2** Ensaya la demo en vivo y ten capturas de respaldo.
 
 ---

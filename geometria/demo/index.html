@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¿Sobre qué triángulo estoy parado?</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #14171c; color: #e6e9ee; }
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #1c2027; border-bottom: 1px solid #2c323c; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0 12px 0 0; font-weight: 600; }
+  button, .archivo { background: #2b3340; color: inherit; border: 1px solid #3b4556; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover, .archivo:hover { background: #364052; }
+  button.activo { background: #3d6fd1; border-color: #5b8ae6; }
+  .archivo input { display: none; }
+  main { display: grid; grid-template-columns: 1fr 300px; gap: 0; height: calc(100vh - 56px); }
+  #lienzo { position: relative; min-width: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  aside { padding: 14px 16px; background: #1c2027; border-left: 1px solid #2c323c; overflow: auto; }
+  aside h2 { font-size: 14px; margin: 14px 0 6px; color: #9fb0c7; text-transform: uppercase; letter-spacing: .04em; }
+  aside h2:first-child { margin-top: 0; }
+  .fila { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; padding: 2px 0; }
+  .pos { color: #4cd26b; } .neg { color: #ff5d5d; } .cero { color: #ffd23f; }
+  .nota { color: #9aa4b2; font-size: 13px; }
+  .grande { font-size: 20px; font-weight: 600; }
+  .oculto { display: none !important; }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height: auto; }
+    aside { border-left: 0; border-top: 1px solid #2c323c; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>¿Sobre qué triángulo estoy parado?</h1>
+  <button id="b-pizarra" class="activo">Modo pizarra</button>
+  <button id="b-nivel">Modo nivel</button>
+  <button id="b-invertir">Invertir orden de los vértices</button>
+  <label class="archivo oculto" id="l-json">Cargar JSON de exportar
+    <input type="file" id="f-json" accept=".json,application/json">
+  </label>
+</header>
+<main>
+  <div id="lienzo"><canvas id="c"></canvas></div>
+  <aside>
+    <div id="p-pizarra">
+      <h2>Producto cruz con el punto</h2>
+      <div class="fila"><span>A→B</span><b id="v1">–</b></div>
+      <div class="fila"><span>B→C</span><b id="v2">–</b></div>
+      <div class="fila"><span>C→A</span><b id="v3">–</b></div>
+      <h2>Resultado</h2>
+      <div class="grande" id="res">–</div>
+      <h2>Sentido de giro</h2>
+      <div id="giro">–</div>
+      <h2>Cómo leerlo</h2>
+      <p class="nota">Arrastra los vértices A, B y C. El punto sigue al ratón. Cada lado se colorea con
+      el signo de su producto cruz: <span class="pos">verde &gt; 0</span>,
+      <span class="neg">rojo &lt; 0</span>, <span class="cero">amarillo = 0</span>.
+      El punto está dentro cuando los tres signos <b>no son opuestos</b>.</p>
+      <p class="nota">Pulsa «Invertir orden»: el sentido de giro cambia, todos los signos se invierten,
+      pero el resultado (dentro / fuera) es el mismo. En pantalla z crece hacia abajo.</p>
+    </div>
+    <div id="p-nivel" class="oculto">
+      <h2>Triángulo bajo el cursor</h2>
+      <div class="fila"><span>Posición (x, z)</span><b id="n-pos">–</b></div>
+      <div class="fila"><span>Zona</span><b id="n-zona">–</b></div>
+      <div class="fila"><span>Triángulo</span><b id="n-tri">–</b></div>
+      <div class="fila"><span>Altura del suelo (y)</span><b id="n-y">–</b></div>
+      <div class="fila"><span>Suelos en ese punto</span><b id="n-n">–</b></div>
+      <h2>Nivel</h2>
+      <div id="n-info" class="nota">Genera el JSON con<br><code>cargo run --release --bin exportar -- 1_1</code><br>y cárgalo con el botón de arriba.</div>
+      <h2>Cómo leerlo</h2>
+      <p class="nota">Vista desde arriba (x, z). El color indica la altura: <b>claro = alto</b>. Y apunta
+      hacia abajo en el juego, así que una y más pequeña es más alto. Rueda: zoom. Arrastrar: mover.
+      Donde se solapan zonas (un puente sobre un camino) se muestra el suelo más alto.</p>
+    </div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+
+// ---------- El algoritmo (misma lógica que src/lib.rs) ----------
+function cruz(a, b, p) { return (b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0]); }
+
+function enCaja(p, a, b, c) {
+  return p[0] >= Math.min(a[0], b[0], c[0]) && p[0] <= Math.max(a[0], b[0], c[0]) &&
+         p[1] >= Math.min(a[1], b[1], c[1]) && p[1] <= Math.max(a[1], b[1], c[1]);
+}
+
+function dentro(p, a, b, c) {
+  if (!enCaja(p, a, b, c)) return false;
+  if (cruz(a, b, c) === 0) return false;           // degenerado
+  const c1 = cruz(a, b, p), c2 = cruz(b, c, p), c3 = cruz(c, a, p);
+  const neg = c1 < 0 || c2 < 0 || c3 < 0, pos = c1 > 0 || c2 > 0 || c3 > 0;
+  return !(neg && pos);
+}
+
+// y = -(nx·x + nz·z + d·32768) / ny, redondeada al entero más cercano.
+// Casi vertical (|ny| <= 0x100): como el juego original, la y del primer vértice.
+function altura(p, t) {
+  let [nx, ny, nz] = t.normal;
+  if (Math.abs(ny) <= 0x100) return t.y0;
+  let num = -(nx*p[0] + nz*p[1] + t.d*32768), den = ny;
+  if (den < 0) { num = -num; den = -den; }
+  return Math.floor((2*num + den) / (2*den));
+}
+
+// ---------- Utilidades de dibujo ----------
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0;
+
+function ajustar() {
+  const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!tri) tri = [[W*0.2, H*0.8], [W*0.8, H*0.72], [W*0.45, H*0.2]];
+  if (modo === "nivel") { cacheValida = false; encajar(); }
+  dibujar();
+}
+
+function flecha(a, b, color, ancho, recorte) {
+  const dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy) || 1;
+  const ux = dx/L, uy = dy/L;
+  const p0 = [a[0]+ux*recorte, a[1]+uy*recorte], p1 = [b[0]-ux*recorte, b[1]-uy*recorte];
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = ancho;
+  ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+  const h = 14;
+  ctx.beginPath();
+  ctx.moveTo(p1[0], p1[1]);
+  ctx.lineTo(p1[0]-ux*h+uy*h*0.45, p1[1]-uy*h-ux*h*0.45);
+  ctx.lineTo(p1[0]-ux*h-uy*h*0.45, p1[1]-uy*h+ux*h*0.45);
+  ctx.closePath(); ctx.fill();
+}
+
+const colorSigno = v => v > 0 ? "#4cd26b" : v < 0 ? "#ff5d5d" : "#ffd23f";
+const claseSigno = v => v > 0 ? "pos" : v < 0 ? "neg" : "cero";
+
+// ---------- Estado ----------
+let modo = "pizarra";
+const mouse = { x: 0, y: 0, dentro: false };
+
+// Pizarra
+let tri = null;   // se coloca en proporción al lienzo la primera vez (ver ajustar)
+let arrastrando = -1;
+
+// Nivel
+let nivel = null;         // { tris: [...], minx, maxx, minz, maxz, miny, maxy }
+let vista = { s: 1, ox: 0, oz: 0 };
+let cacheValida = false, cache = null;
+let paneo = null;
+
+// ---------- Modo pizarra ----------
+function dibujarPizarra() {
+  const [a, b, c] = tri, p = [mouse.x, mouse.y];
+  const v1 = cruz(a, b, p), v2 = cruz(b, c, p), v3 = cruz(c, a, p);
+  const esta = mouse.dentro && dentro(p, a, b, c);
+
+  if (esta) {
+    ctx.fillStyle = "rgba(76,210,107,.22)";
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.fill();
+  }
+  const lados = [[a, b, v1], [b, c, v2], [c, a, v3]];
+  for (const [u, w, v] of lados) flecha(u, w, mouse.dentro ? colorSigno(v) : "#8a94a6", 4, 12);
+
+  ctx.font = "bold 16px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ["A", "B", "C"].forEach((n, i) => {
+    ctx.fillStyle = "#e6e9ee"; ctx.beginPath(); ctx.arc(tri[i][0], tri[i][1], 11, 0, 7); ctx.fill();
+    ctx.fillStyle = "#14171c"; ctx.fillText(n, tri[i][0], tri[i][1] + 1);
+  });
+  if (mouse.dentro) {
+    ctx.fillStyle = esta ? "#4cd26b" : "#ff5d5d";
+    ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  const set = (id, v) => { const e = document.getElementById(id); e.textContent = mouse.dentro ? Math.round(v) : "–"; e.className = mouse.dentro ? claseSigno(v) : ""; };
+  set("v1", v1); set("v2", v2); set("v3", v3);
+  const res = document.getElementById("res");
+  res.textContent = !mouse.dentro ? "–" : esta ? "DENTRO" : "FUERA";
+  res.className = "grande " + (!mouse.dentro ? "" : esta ? "pos" : "neg");
+  const area = cruz(a, b, c);
+  document.getElementById("giro").textContent =
+    area > 0 ? "Los vértices giran en un sentido (producto cruz de ABC > 0)" :
+    area < 0 ? "Los vértices giran en el sentido contrario (producto cruz de ABC < 0)" : "Degenerado: los tres puntos están alineados";
+}
+
+// ---------- Modo nivel ----------
+function cargarNivel(json) {
+  const tris = [];
+  json.zonas.forEach((z, iz) => z.suelo.forEach((t, it) => {
+    const v = t.v.map(i => z.vertices[i]);
+    const xz = v.map(q => [q[0], q[2]]);
+    tris.push({ zona: iz, idx: it, xz, normal: t.normal, d: t.d, y0: v[0][1], ym: (v[0][1] + v[1][1] + v[2][1]) / 3 });
+  }));
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9, miny = 1e9, maxy = -1e9;
+  for (const t of tris) {
+    for (const [x, z] of t.xz) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
+    miny = Math.min(miny, t.ym); maxy = Math.max(maxy, t.ym);
+  }
+  // Se pinta de lo más bajo a lo más alto: el suelo alto queda encima.
+  tris.sort((p, q) => q.ym - p.ym);
+  nivel = { id: json.nivel, tris, minx, maxx, minz, maxz, miny, maxy, hover: null };
+  document.getElementById("n-info").innerHTML =
+    `Nivel <b>${json.nivel}</b>: ${json.zonas.length} zonas, ${tris.length} triángulos de suelo.<br>` +
+    `Alturas y: ${Math.round(miny)} (más alto) a ${Math.round(maxy)} (más bajo).`;
+  encajar();
+}
+
+function encajar() {
+  if (!nivel) return;
+  const m = 20, aw = nivel.maxx - nivel.minx || 1, ah = nivel.maxz - nivel.minz || 1;
+  vista.s = Math.min((W - 2*m) / aw, (H - 2*m) / ah);
+  vista.ox = (W - aw*vista.s)/2 - nivel.minx*vista.s;
+  vista.oz = (H - ah*vista.s)/2 - nivel.minz*vista.s;
+  cacheValida = false;
+}
+
+const aPantalla = (x, z) => [x*vista.s + vista.ox, z*vista.s + vista.oz];
+const aMundo = (px, pz) => [(px - vista.ox)/vista.s, (pz - vista.oz)/vista.s];
+
+function colorAltura(y) {
+  const t = nivel.maxy === nivel.miny ? 0.5 : (nivel.maxy - y) / (nivel.maxy - nivel.miny);  // 1 = alto
+  return `hsl(205, 55%, ${12 + 68*t}%)`;
+}
+
+function trazar(c2, t) {
+  const [a, b, c] = t.xz.map(q => aPantalla(q[0], q[1]));
+  c2.beginPath(); c2.moveTo(a[0], a[1]); c2.lineTo(b[0], b[1]); c2.lineTo(c[0], c[1]); c2.closePath();
+}
+
+function dibujarNivel() {
+  if (!nivel) {
+    ctx.fillStyle = "#9aa4b2"; ctx.font = "18px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("Carga el JSON generado por «exportar» para ver el suelo.", W/2, H/2);
+    return;
+  }
+  if (!cacheValida) {
+    cache = document.createElement("canvas");
+    const dpr = window.devicePixelRatio || 1;
+    cache.width = canvas.width; cache.height = canvas.height;
+    const c2 = cache.getContext("2d"); c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c2.lineWidth = 0.5;
+    for (const t of nivel.tris) {
+      trazar(c2, t);
+      c2.fillStyle = colorAltura(t.ym); c2.fill();
+      c2.strokeStyle = c2.fillStyle; c2.stroke();   // tapa las rendijas entre triángulos
+    }
+    cacheValida = true;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cache, 0, 0);
+  ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+
+  const h = nivel.hover;
+  if (h) {
+    trazar(ctx, h.t);
+    ctx.fillStyle = "rgba(255,210,63,.55)"; ctx.fill();
+    ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+
+function buscarSuelo(px, pz) {
+  const p = [Math.round(px), Math.round(pz)];
+  let mejor = null, cuantos = 0;
+  for (const t of nivel.tris) {
+    const [a, b, c] = t.xz;
+    if (!dentro(p, a, b, c)) continue;
+    const y = altura(p, t);
+    cuantos++;
+    if (!mejor || y < mejor.y) mejor = { t, y };
+  }
+  return mejor ? { ...mejor, cuantos, p } : null;
+}
+
+function actualizarPanelNivel() {
+  const q = id => document.getElementById(id);
+  if (!nivel || !mouse.dentro) { for (const id of ["n-pos", "n-zona", "n-tri", "n-y", "n-n"]) q(id).textContent = "–"; return; }
+  const [wx, wz] = aMundo(mouse.x, mouse.y);
+  const h = buscarSuelo(wx, wz);
+  nivel.hover = h;
+  q("n-pos").textContent = `${Math.round(wx)}, ${Math.round(wz)}`;
+  q("n-zona").textContent = h ? h.t.zona : "–";
+  q("n-tri").textContent = h ? `#${h.t.idx}` : "sin suelo";
+  q("n-y").textContent = h ? h.y : "–";
+  q("n-n").textContent = h ? h.cuantos : 0;
+}
+
+// ---------- Bucle de dibujo ----------
+function dibujar() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#14171c"; ctx.fillRect(0, 0, W, H);
+  if (modo === "pizarra") dibujarPizarra(); else dibujarNivel();
+}
+
+// ---------- Eventos ----------
+function posRaton(e) {
+  const r = canvas.getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top];
+}
+
+canvas.addEventListener("mousemove", e => {
+  [mouse.x, mouse.y] = posRaton(e); mouse.dentro = true;
+  if (modo === "pizarra") {
+    if (arrastrando >= 0) tri[arrastrando] = [mouse.x, mouse.y];
+    canvas.style.cursor = arrastrando >= 0 || tri.some(v => Math.hypot(v[0]-mouse.x, v[1]-mouse.y) < 14) ? "grab" : "default";
+  } else if (paneo) {
+    vista.ox = paneo.ox + (e.clientX - paneo.x); vista.oz = paneo.oz + (e.clientY - paneo.y);
+    cacheValida = false;
+  }
+  if (modo === "nivel") actualizarPanelNivel();
+  dibujar();
+});
+canvas.addEventListener("mouseleave", () => { mouse.dentro = false; if (nivel) nivel.hover = null; if (modo === "nivel") actualizarPanelNivel(); dibujar(); });
+canvas.addEventListener("mousedown", e => {
+  if (modo === "pizarra") {
+    const [x, y] = posRaton(e);
+    arrastrando = tri.findIndex(v => Math.hypot(v[0]-x, v[1]-y) < 14);
+  } else { paneo = { x: e.clientX, y: e.clientY, ox: vista.ox, oz: vista.oz }; }
+});
+window.addEventListener("mouseup", () => { arrastrando = -1; paneo = null; });
+canvas.addEventListener("wheel", e => {
+  if (modo !== "nivel" || !nivel) return;
+  e.preventDefault();
+  const [px, pz] = posRaton(e), [wx, wz] = aMundo(px, pz), f = e.deltaY < 0 ? 1.2 : 1/1.2;
+  vista.s *= f; vista.ox = px - wx*vista.s; vista.oz = pz - wz*vista.s;
+  cacheValida = false; actualizarPanelNivel(); dibujar();
+}, { passive: false });
+
+document.getElementById("b-invertir").onclick = () => { tri = [tri[0], tri[2], tri[1]]; dibujar(); };
+document.getElementById("f-json").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { cargarNivel(JSON.parse(await f.text())); } catch (err) { alert("No pude leer ese JSON: " + err.message); }
+  dibujar();
+};
+
+function cambiarModo(m) {
+  modo = m;
+  document.getElementById("b-pizarra").classList.toggle("activo", m === "pizarra");
+  document.getElementById("b-nivel").classList.toggle("activo", m === "nivel");
+  document.getElementById("b-invertir").classList.toggle("oculto", m !== "pizarra");
+  document.getElementById("l-json").classList.toggle("oculto", m !== "nivel");
+  document.getElementById("p-pizarra").classList.toggle("oculto", m !== "pizarra");
+  document.getElementById("p-nivel").classList.toggle("oculto", m !== "nivel");
+  canvas.style.cursor = "default";
+  if (m === "nivel") { cacheValida = false; encajar(); }
+  dibujar();
+}
+document.getElementById("b-pizarra").onclick = () => cambiarModo("pizarra");
+document.getElementById("b-nivel").onclick = () => cambiarModo("nivel");
+
+window.addEventListener("resize", ajustar);
+ajustar();
+</script>
+</body>
+</html>
