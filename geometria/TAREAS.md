@@ -119,23 +119,23 @@ Datos útiles:
 En `src/lib.rs`. **No uses nada de openpatterson aquí**: trabaja con tus propios tipos (puntos como
 `[i64; 2]` o `[i64; 3]`). Usa `i64` para que los productos no se desborden.
 
-- [ ] **B.1** `fn cruz(a, b, p) -> i64`: el producto cruz 2D de `(b - a)` y `(p - a)` en el plano
+- [x] **B.1** `fn cruz(a, b, p) -> i64`: el producto cruz 2D de `(b - a)` y `(p - a)` en el plano
   `x-z`. Positivo, negativo o cero según de qué lado de `a→b` queda `p`.
-- [ ] **B.2** `fn dentro(p, a, b, c) -> bool`: el punto está dentro (o en el borde) si los tres
+- [x] **B.2** `fn dentro(p, a, b, c) -> bool`: el punto está dentro (o en el borde) si los tres
   productos cruz **no tienen signos opuestos**. Tiene que funcionar con triángulos en **los dos
   sentidos de giro** (horario y antihorario).
-- [ ] **B.3** Un descarte rápido por **caja delimitadora**: si `p` está fuera del rectángulo mínimo del
+- [x] **B.3** Un descarte rápido por **caja delimitadora**: si `p` está fuera del rectángulo mínimo del
   triángulo, se descarta sin calcular productos cruz.
-- [ ] **B.4** `fn altura(p, tri) -> i32`: la `y` del plano del triángulo en `(x, z)`, despejada de la
+- [x] **B.4** `fn altura(p, tri) -> i32`: la `y` del plano del triángulo en `(x, z)`, despejada de la
   ecuación del plano. Cuidado con los triángulos casi verticales (`n.y` cerca de 0).
-- [ ] **B.5** `fn suelo_en(p, triangulos) -> Option<(indice, altura)>`: de todos los triángulos de suelo
+- [x] **B.5** `fn suelo_en(p, triangulos) -> Option<(indice, altura)>`: de todos los triángulos de suelo
   que contienen `p`, el más alto (la `y` más pequeña).
-- [ ] **B.6** Tests (`cargo test`):
-  - [ ] Un punto claramente dentro, uno claramente fuera, uno en un lado y uno en un vértice.
-  - [ ] El mismo triángulo con los vértices en orden horario y antihorario da el mismo resultado.
-  - [ ] Un triángulo degenerado (tres puntos en línea) no contiene ningún punto "dentro".
-  - [ ] Una rampa: la altura en el centro es el promedio de los extremos.
-  - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): en `1_1`, todo triángulo de suelo
+- [x] **B.6** Tests (`cargo test`):
+  - [x] Un punto claramente dentro, uno claramente fuera, uno en un lado y uno en un vértice.
+  - [x] El mismo triángulo con los vértices en orden horario y antihorario da el mismo resultado.
+  - [x] Un triángulo degenerado (tres puntos en línea) no contiene ningún punto "dentro".
+  - [x] Una rampa: la altura en el centro es el promedio de los extremos.
+  - [x] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): en `1_1`, todo triángulo de suelo
     contiene a su propio centro (baricentro).
 
 > **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
