@@ -246,17 +246,17 @@ match sim::suelo::suelo(&esc, pos) {
 > `crates/sim/src/gte.rs`) son **privadas**: puedes leerlas para entender cómo lo hace el juego, pero tu
 > implementación tiene que ser **propia**.
 
-- [ ] Para una rejilla de puntos sobre el nivel (por ejemplo, cada 64 unidades dentro del
+- [x] Para una rejilla de puntos sobre el nivel (por ejemplo, cada 64 unidades dentro del
   rectángulo de cada zona), guarda `(x, z, altura del motor o null)` en `salida/referencia_1_1.json`.
-- [ ] Test con datos reales: sobre la rejilla de `referencia`, el **porcentaje de puntos donde tu
+- [x] Test con datos reales: sobre la rejilla de `referencia`, el **porcentaje de puntos donde tu
   altura coincide** con la del motor (±1). Debe ser muy alto (alrededor del 99,8 % en `1_1`).
-- [ ] Documenta **por qué** difieren los que no coinciden. Algunas pistas: el juego original solo mira
+- [x] Documenta **por qué** difieren los que no coinciden. Algunas pistas: el juego original solo mira
   el vértice 0 para el mínimo de X en su descarte por caja; el motor elige entre varias zonas con sus
   propias reglas; los bordes compartidos entre triángulos.
 - [ ] Una diapositiva de validación: tu versión contra la del motor, y por qué difieren los casos raros.
-- [ ] En la demo, un contador de **cuántos triángulos se probaron**: sin descarte por caja (todos) y con
+- [x] En la demo, un contador de **cuántos triángulos se probaron**: sin descarte por caja (todos) y con
   descarte. Se ve cuánto trabajo ahorra.
-- [ ] En la demo, una vista lateral pequeña: un corte vertical bajo el cursor que muestra la altura del
+- [x] En la demo, una vista lateral pequeña: un corte vertical bajo el cursor que muestra la altura del
   suelo.
 
 Más allá de la tarea:
