@@ -199,7 +199,7 @@ Guion sugerido (10-12 diapositivas):
 10. Complejidad: O(1) por triángulo; con descarte o con una rejilla espacial, solo se prueban unos
     pocos.
 
-- [ ] **D.1** Diapositivas en `presentacion/`.
+- [x] **D.1** Diapositivas en `presentacion/`.
 - [ ] **D.2** Ensaya la demo en vivo y ten capturas de respaldo.
 
 ---
