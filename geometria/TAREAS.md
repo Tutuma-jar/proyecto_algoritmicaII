@@ -58,8 +58,8 @@ geometria/
 
 ## Bloque 0: preparación
 
-- [ ] **0.1** Crea el proyecto dentro de `geometria/`: `cargo init --lib --name geometria`.
-- [ ] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
+- [x] **0.1** Crea el proyecto dentro de `geometria/`: `cargo init --lib --name geometria`.
+- [x] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
   ```toml
   [dependencies]
   disc = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
@@ -68,10 +68,10 @@ geometria/
   serde = { version = "1", features = ["derive"] }
   serde_json = "1"
   ```
-- [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+- [x] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
+- [x] **0.4** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
   de `geometria/`. Las rutas como `salida/` son relativas a esa carpeta.
-- [ ] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
+- [x] **0.5** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 
@@ -108,9 +108,9 @@ Datos útiles:
 - Las zonas pueden solaparse en x y z (por ejemplo, un puente sobre un camino): un mismo `(x, z)` puede
   tener varios suelos a distintas alturas.
 
-- [ ] **A1.1** Exporta un JSON por nivel con, por zona, los vértices y los triángulos de suelo (índices
+- [x] **A1.1** Exporta un JSON por nivel con, por zona, los vértices y los triángulos de suelo (índices
   + normal + `d`).
-- [ ] **A1.2** Imprime un resumen: zonas y triángulos de suelo por zona.
+- [x] **A1.2** Imprime un resumen: zonas y triángulos de suelo por zona.
 
 ---
 
