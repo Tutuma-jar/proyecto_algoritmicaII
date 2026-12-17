@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Búsqueda binaria en la respuesta: presentación</title>
+<style>
+  :root { --fondo: #14161a; --texto: #e8eaed; --tenue: #9aa1ab; --acento: #6aa8ff; --verde: #3ecf6e; --rojo: #ff5a5a; --naranja: #ff9640; --comun: #c9b6ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font: 24px/1.45 system-ui, sans-serif; overflow: hidden; }
+  section { position: absolute; inset: 0; padding: 6vh 8vw; display: none; flex-direction: column; justify-content: center; }
+  section.activa { display: flex; }
+  h1 { font-size: 2.3em; margin: 0 0 .3em; line-height: 1.15; }
+  h2 { font-size: 1.6em; margin: 0 0 .6em; color: var(--acento); }
+  p, li { max-width: 32em; }
+  li { margin: .35em 0; }
+  .tenue { color: var(--tenue); }
+  code, pre { font-family: ui-monospace, Consolas, monospace; }
+  code { background: #262a33; padding: .05em .3em; border-radius: 5px; font-size: .9em; }
+  pre { background: #1d2026; border: 1px solid #2c3038; border-radius: 10px; padding: .8em 1em; font-size: .78em; line-height: 1.5; margin: .4em 0; }
+  .si { color: var(--verde); } .no { color: var(--rojo); }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; align-items: center; }
+  .grande { font-size: 3.2em; font-weight: 800; }
+  svg text { font-family: system-ui, sans-serif; }
+  footer { position: fixed; bottom: 2.5vh; right: 3vw; color: var(--tenue); font-size: .6em; }
+  .nota { font-size: .75em; color: var(--tenue); margin-top: 1em; }
+</style>
+</head>
+<body>
+
+<!-- 0. Portada -->
+<section>
+  <p class="tenue">Algorítmica II · Medal of Honor (PS1)</p>
+  <h1>Búsqueda binaria en la respuesta</h1>
+  <p>¿En qué fotograma se separaron dos partidas?</p>
+  <p class="tenue">Pablo Ramírez</p>
+</section>
+
+<!-- 1. Determinismo -->
+<section>
+  <h2>1. Partidas grabadas</h2>
+  <ul>
+    <li>openpatterson, la reescritura del motor de <em>Medal of Honor</em>, es <strong>determinista</strong>: las mismas entradas producen siempre la misma partida.</li>
+    <li>Por eso, para grabar una partida basta con guardar <strong>los botones de cada fotograma</strong>.</li>
+    <li>Al reproducirla, en cada fotograma se calcula una <strong>huella</strong>: un hash de 64 bits de todo el estado del juego.</li>
+  </ul>
+  <pre>  2161 <span class="si">9EE440724FAC3BF7</span> | CD437EA1 01E40000 3FFBF88C ...
+  paso <span class="si">huella</span>             x        y        z</pre>
+</section>
+
+<!-- 2. El problema -->
+<section>
+  <h2>2. El problema</h2>
+  <div class="dos">
+    <div>
+      <p>Tomamos una partida de <strong>5.400 fotogramas</strong> (3 minutos) y cambiamos <strong>un solo movimiento</strong>: el jugador gira un poco más en el fotograma 2.160.</p>
+      <p>Desde ahí, las dos partidas se separan.</p>
+      <p><strong>¿Cuál es el primer fotograma en que dejan de coincidir?</strong></p>
+    </div>
+    <svg viewBox="0 0 420 300">
+      <path d="M30 250 C 90 240, 130 200, 190 170" stroke="var(--comun)" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M190 170 C 250 140, 300 120, 390 40" stroke="var(--azul, #4a9eff)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M190 170 C 260 175, 320 210, 395 200" stroke="var(--naranja)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="30" cy="250" r="8" fill="#fff"/>
+      <circle cx="190" cy="170" r="13" fill="none" stroke="#fff" stroke-width="3"/>
+      <text x="30" y="285" fill="#9aa1ab" font-size="18">inicio</text>
+      <text x="150" y="140" fill="#fff" font-size="20" font-weight="700">¿aquí?</text>
+      <text x="300" y="30" fill="#4a9eff" font-size="18">original</text>
+      <text x="300" y="235" fill="#ff9640" font-size="18">alterada</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 3. Lineal -->
+<section>
+  <h2>3. La solución obvia: revisar uno por uno</h2>
+  <pre>for i in 0..n {
+    if a[i] != b[i] { return Some(i); }
+}</pre>
+  <ul>
+    <li>Recorre los fotogramas en orden hasta encontrar el primero distinto.</li>
+    <li>Coste: <strong>O(n)</strong>. Con la divergencia en 2.161, son <strong>2.162 comprobaciones</strong>.</li>
+    <li>Si cada comprobación es cara (por ejemplo, simular la partida hasta ese fotograma), es muy lento.</li>
+  </ul>
+</section>
+
+<!-- 4. Binaria en la respuesta -->
+<section>
+  <h2>4. Búsqueda binaria en la respuesta</h2>
+  <ul>
+    <li>No buscamos un valor en un arreglo ordenado: buscamos <strong>la respuesta</strong>, un número de fotograma.</li>
+    <li>Definimos un <strong>predicado</strong> sobre esa respuesta:<br><code>P(i) = "en el fotograma i las partidas todavía coinciden"</code></li>
+    <li>Si <code>P</code> es verdadero hasta cierto punto y falso desde ahí, la respuesta es la <strong>frontera</strong>, y la encontramos partiendo el intervalo por la mitad.</li>
+  </ul>
+  <svg viewBox="0 0 900 90" style="max-width:900px;margin-top:.6em">
+    <rect x="10" y="20" width="430" height="40" fill="#1f5f3a"/>
+    <rect x="440" y="20" width="450" height="40" fill="#6b2626"/>
+    <text x="225" y="48" fill="#fff" font-size="20" text-anchor="middle">P(i) verdadero: coinciden</text>
+    <text x="665" y="48" fill="#fff" font-size="20" text-anchor="middle">P(i) falso: difieren</text>
+    <path d="M440 10 V 72" stroke="#fff" stroke-width="3"/>
+    <text x="440" y="88" fill="#fff" font-size="17" text-anchor="middle">respuesta</text>
+  </svg>
+</section>
+
+<!-- 5. Monotonía -->
+<section>
+  <h2>5. La condición clave: monotonía</h2>
+  <p>La búsqueda binaria solo funciona si el predicado es <strong>monótono</strong>:</p>
+  <pre><span class="si">V V V V V V V</span> <span class="no">F F F F F F F F</span>
+              ↑ frontera única</pre>
+  <p>Cada vez que prueba un punto, descarta una mitad entera <strong>sin mirarla</strong>. Eso solo es correcto si sabe que en esa mitad no puede estar la respuesta.</p>
+  <p>¿Es monótono comparar las huellas de cada fotograma?</p>
+</section>
+
+<!-- 6. Contraejemplo -->
+<section>
+  <h2>6. Contraejemplo: estados que vuelven a coincidir</h2>
+  <p>Si las partidas difieren <strong>solo</strong> en el fotograma 300 y después el estado vuelve a ser igual:</p>
+  <pre>fotograma:  0 ... 299  <span class="no">300</span>  301 ... 999
+P(i):       <span class="si">V ...  V</span>    <span class="no">F</span>    <span class="si">V ...  V</span>      ← no es monótono</pre>
+  <ol>
+    <li>Prueba 500: <span class="si">coinciden</span> → descarta toda la mitad izquierda… <strong>donde estaba el 300</strong>.</li>
+    <li>Termina diciendo que las partidas son iguales: <span class="no">respuesta equivocada</span>.</li>
+  </ol>
+  <p class="nota">Es el test <code>el_hash_encadenado_hace_monotono_el_predicado</code>: sin encadenar, la búsqueda falla.</p>
+</section>
+
+<!-- 7. Hash encadenado -->
+<section>
+  <h2>7. La solución: hash encadenado</h2>
+  <pre>h[0] = H(base, huella[0])
+h[i] = H(h[i-1], huella[i])        // FNV-1a de 64 bits</pre>
+  <ul>
+    <li>Cada <code>h[i]</code> depende de <strong>todas</strong> las huellas anteriores.</li>
+    <li>Si las partidas difieren en el fotograma <code>k</code>, <code>h[k]</code> difiere… y también <code>h[k+1]</code>, <code>h[k+2]</code>, … para siempre.</li>
+    <li>Ahora <code>P(i) = "h_a[i] == h_b[i]"</code> sí es monótono, y la búsqueda binaria es correcta.</li>
+  </ul>
+  <pre>fotograma:  0 ... 299  300  301 ... 999
+P(i):       <span class="si">V ...  V</span>    <span class="no">F    F  ...  F</span>      ← monótono</pre>
+</section>
+
+<!-- 8. Algoritmo -->
+<section>
+  <h2>8. El algoritmo</h2>
+  <div class="dos">
+<pre>fn primer_falso(mut lo, mut hi, pred) {
+    while lo &lt; hi {
+        let mid = lo + (hi - lo) / 2;
+        if pred(mid) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    lo
+}</pre>
+    <div>
+      <p><strong>Invariantes:</strong></p>
+      <ul>
+        <li>todo índice antes de <code>lo</code> cumple <code>P</code>;</li>
+        <li>todo índice desde <code>hi</code> no lo cumple.</li>
+      </ul>
+      <p><strong>Termina</strong> porque <code>hi − lo</code> se reduce a la mitad en cada vuelta.</p>
+      <p>Al final, <code>lo == hi</code> es la frontera: el primer fotograma distinto.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Complejidad -->
+<section>
+  <h2>9. Complejidad</h2>
+  <div class="dos">
+    <div>
+      <p>Búsqueda lineal: <strong>O(n)</strong></p>
+      <p class="grande tenue">2.162</p>
+      <p class="tenue">comprobaciones</p>
+    </div>
+    <div>
+      <p>Búsqueda binaria: <strong>O(log n)</strong></p>
+      <p class="grande si">12</p>
+      <p class="tenue">comprobaciones (⌈log₂ 5.401⌉ = 13 como mucho)</p>
+    </div>
+  </div>
+  <p class="nota">Resultado real con <code>piloto_1_1</code>: las dos búsquedas y la del motor (<code>Traza::primera_diferencia</code>) dan el fotograma 2.161.</p>
+</section>
+
+<!-- 10. Demo -->
+<section>
+  <h2>10. Demo en vivo</h2>
+  <ul>
+    <li>Las dos trayectorias reales sobre el mapa del nivel 1_1: <span style="color:var(--comun)">juntas</span> hasta 2.161 y luego <span style="color:#4a9eff">separadas</span> <span style="color:var(--naranja)">en dos</span>.</li>
+    <li>La barra de tiempo: cada comprobación en <span class="si">verde</span> (coinciden) o <span class="no">rojo</span> (difieren), y el intervalo <code>[lo, hi)</code> que se va cerrando.</li>
+  </ul>
+  <p class="tenue">Abrir <code>busqueda-binaria/demo/index.html</code> y cargar <code>salida/divergencia.json</code>.</p>
+</section>
+
+<!-- 11. Cuándo vale la pena -->
+<section>
+  <h2>11. ¿Cuándo vale la pena?</h2>
+  <ul>
+    <li>Si ya tenemos todas las huellas en memoria, la lineal también es rápida.</li>
+    <li>La binaria gana cuando <strong>cada comprobación es cara</strong>: simular hasta un fotograma, comparar contra el juego original en un emulador, volcar el estado completo…</li>
+    <li>Es la misma idea que <code>git bisect</code>, que busca el commit que introdujo un error: el predicado es "en este commit todavía funciona".</li>
+  </ul>
+  <p style="margin-top:1.2em"><strong>Lo importante no es escribir la búsqueda, sino reconocer el predicado y garantizar que es monótono.</strong></p>
+</section>
+
+<footer id="pie"></footer>
+<script>
+  const s = [...document.querySelectorAll("section")];
+  let i = Math.max(0, Math.min(s.length - 1, +(location.hash.slice(1)) || 0));
+  function ir(k) {
+    i = Math.max(0, Math.min(s.length - 1, k));
+    s.forEach((x, j) => x.classList.toggle("activa", j === i));
+    document.getElementById("pie").textContent = `${i + 1} / ${s.length}  ·  ← → para avanzar`;
+    history.replaceState(null, "", "#" + i);
+  }
+  addEventListener("keydown", e => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) ir(i + 1);
+    if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) ir(i - 1);
+    if (e.key === "Home") ir(0);
+    if (e.key === "End") ir(s.length - 1);
+  });
+  addEventListener("click", e => ir(e.clientX > innerWidth / 3 ? i + 1 : i - 1));
+  addEventListener("hashchange", () => ir(+(location.hash.slice(1)) || 0));
+  ir(i);
+</script>
+</body>
+</html>

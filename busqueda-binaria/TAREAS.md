@@ -62,8 +62,8 @@ busqueda-binaria/
 
 ## Bloque 0: preparación
 
-- [ ] **0.1** Crea el proyecto dentro de `busqueda-binaria/`: `cargo init --lib --name busqueda_binaria`.
-- [ ] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
+- [x] **0.1** Crea el proyecto dentro de `busqueda-binaria/`: `cargo init --lib --name busqueda_binaria`.
+- [x] **0.2** En `Cargo.toml`, pon `edition = "2024"` y añade las dependencias:
   ```toml
   [dependencies]
   disc = { git = "https://github.com/Tutuma-jar/openpatterson_rust", branch = "main" }
@@ -72,15 +72,15 @@ busqueda-binaria/
   serde = { version = "1", features = ["derive"] }
   serde_json = "1"
   ```
-- [ ] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
-- [ ] **0.4** Copia la grabación `piloto_1_1.opgrab` a tu `salida/`. Si ejecutaste `preparar.ps1`, está
+- [x] **0.3** Pon tu disco en `juego/` y define `OPENPATTERSON_DISC` (mira `juego/LEEME.md`).
+- [x] **0.4** Copia la grabación `piloto_1_1.opgrab` a tu `salida/`. Si ejecutaste `preparar.ps1`, está
   en `../../openpatterson_rust/grabaciones/`; si no, descárgala de
   `https://github.com/Tutuma-jar/openpatterson_rust/tree/main/grabaciones`.
   Es una partida de 5.400 fotogramas (3 minutos) por el nivel `1_1`, con piloto automático, y recorre
   bastante mapa.
-- [ ] **0.5** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
+- [x] **0.5** Ejecuta **todos** los comandos (`cargo build`, `cargo run`, `cargo test`) desde dentro
   de `busqueda-binaria/`. Las rutas como `salida/` son relativas a esa carpeta.
-- [ ] **0.6** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
+- [x] **0.6** `cargo build` compila sin errores. La primera vez tarda: descarga y compila openpatterson.
 
 ---
 
@@ -149,15 +149,15 @@ println!("{:?}", a.primera_diferencia(&b));   // Some(2161)
 
 ### Tareas
 
-- [ ] **A.1** Lee los argumentos: ruta de la grabación, `--paso k` y, opcional, `--duracion n` (cuántos
+- [x] **A.1** Lee los argumentos: ruta de la grabación, `--paso k` y, opcional, `--duracion n` (cuántos
   fotogramas se alteran, 15 por defecto).
-- [ ] **A.2** Genera la partida alterada y reproduce las dos. **Ojo:** si en esos fotogramas el
+- [x] **A.2** Genera la partida alterada y reproduce las dos. **Ojo:** si en esos fotogramas el
   jugador ya giraba a tope (`girar == 127`), poner 127 no cambia nada y las partidas no divergen. En ese
   caso usa `-127`. Comprueba siempre con `primera_diferencia` que la divergencia empieza en `k + 1`, y
   que `k + duración` no se pasa del número de fotogramas.
-- [ ] **A.3** Exporta un JSON con: `k`, las dos listas de posiciones `[x, z]`, las dos listas de
+- [x] **A.3** Exporta un JSON con: `k`, las dos listas de posiciones `[x, z]`, las dos listas de
   huellas (como texto hexadecimal) y los triángulos de suelo del nivel para el fondo.
-- [ ] **A.4** Imprime por consola lo que dice `primera_diferencia` (la búsqueda lineal del motor), para
+- [x] **A.4** Imprime por consola lo que dice `primera_diferencia` (la búsqueda lineal del motor), para
   comparar con tu resultado.
 
 ---
@@ -166,16 +166,16 @@ println!("{:?}", a.primera_diferencia(&b));   // Some(2161)
 
 En `src/lib.rs`. **No uses nada de openpatterson aquí**: trabaja con listas de huellas (`&[u64]`).
 
-- [ ] **B.1** Una búsqueda binaria genérica sobre un predicado monótono:
+- [x] **B.1** Una búsqueda binaria genérica sobre un predicado monótono:
   ```rust
   /// Primer índice en [lo, hi) donde pred es falso (o hi si nunca lo es).
   /// Además, devuelve cuántas veces se llamó a pred.
   fn primer_falso(lo: usize, hi: usize, pred: impl FnMut(usize) -> bool) -> (usize, usize)
   ```
   Escríbela **a mano** (sin `partition_point`). El objetivo es explicar los invariantes de `lo` y `hi`.
-- [ ] **B.2** Una versión que, además, devuelva **la lista de pasos** `(lo, hi, mid, resultado)`. La
+- [x] **B.2** Una versión que, además, devuelva **la lista de pasos** `(lo, hi, mid, resultado)`. La
   demo la usa para animar.
-- [ ] **B.3** `fn encadenar(huellas: &[u64]) -> Vec<u64>`: **hash encadenado**,
+- [x] **B.3** `fn encadenar(huellas: &[u64]) -> Vec<u64>`: **hash encadenado**,
   `h[i] = H(h[i-1], huella[i])`, con FNV-1a:
   ```rust
   let mut h: u64 = 0xcbf29ce484222325;
@@ -184,16 +184,16 @@ En `src/lib.rs`. **No uses nada de openpatterson aquí**: trabaja con listas de 
   **Por qué hace falta:** comparando las huellas de cada fotograma por separado, el predicado podría no
   ser monótono. Si dos estados distintos vuelven a coincidir más adelante, la búsqueda binaria se
   equivoca. Con el hash encadenado, una vez que difieren, difieren para siempre.
-- [ ] **B.4** `fn primera_divergencia(a: &[u64], b: &[u64]) -> (Option<usize>, usize)`: encadena las
+- [x] **B.4** `fn primera_divergencia(a: &[u64], b: &[u64]) -> (Option<usize>, usize)`: encadena las
   dos listas y busca con `primer_falso`. Devuelve el fotograma y el número de comprobaciones.
-- [ ] **B.5** Tests (`cargo test`):
-  - [ ] Listas iguales → `None`.
-  - [ ] Distintas desde el índice 0, desde el último y desde uno del medio.
-  - [ ] El número de comprobaciones nunca pasa de ⌈log₂(n)⌉ + 1.
-  - [ ] **Caso sintético no monótono:** dos listas que difieren **solo** en el índice 300 (vuelven a
+- [x] **B.5** Tests (`cargo test`):
+  - [x] Listas iguales → `None`.
+  - [x] Distintas desde el índice 0, desde el último y desde uno del medio.
+  - [x] El número de comprobaciones nunca pasa de ⌈log₂(n)⌉ + 1.
+  - [x] **Caso sintético no monótono:** dos listas que difieren **solo** en el índice 300 (vuelven a
     coincidir después). Demuestra que la binaria sobre las huellas sueltas **falla** y que con
     `encadenar` **acierta**.
-  - [ ] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): sobre `piloto_1_1` con un valor de
+  - [x] Con datos reales (se salta si no hay `OPENPATTERSON_DISC`): sobre `piloto_1_1` con un valor de
     `k`, tu resultado coincide con `Traza::primera_diferencia`.
 
 > **Dónde va cada test.** Los tests del algoritmo van en `src/lib.rs`, dentro de
@@ -222,18 +222,18 @@ generas el JSON con tu herramienta (bloque A) y luego lo cargas con el botón de
 `<input type="file">`. La demo puede tener **su propia versión en JavaScript** de la búsqueda binaria y
 del hash encadenado, para animar paso a paso.
 
-- [ ] **C.1** **Mapa desde arriba:** el suelo del nivel en gris y encima las dos trayectorias, la
+- [x] **C.1** **Mapa desde arriba:** el suelo del nivel en gris y encima las dos trayectorias, la
   original en azul y la alterada en naranja. Se superponen en una sola línea hasta `k` y ahí se abren
   en dos.
-- [ ] **C.2** **Barra de tiempo** bajo el mapa, con todos los fotogramas de izquierda a derecha.
-- [ ] **C.3** Botón **"Buscar"** que anima la búsqueda binaria paso a paso:
+- [x] **C.2** **Barra de tiempo** bajo el mapa, con todos los fotogramas de izquierda a derecha.
+- [x] **C.3** Botón **"Buscar"** que anima la búsqueda binaria paso a paso:
   - Se marca el fotograma `mid` en la barra y su punto en **las dos** trayectorias del mapa.
   - Verde si coinciden, rojo si no.
   - La mitad descartada de la barra se oscurece.
   - El intervalo `[lo, hi)` se ve en todo momento.
-- [ ] **C.4** **Contador** de comprobaciones: búsqueda binaria contra búsqueda lineal, que necesitaría
+- [x] **C.4** **Contador** de comprobaciones: búsqueda binaria contra búsqueda lineal, que necesitaría
   `k + 1`.
-- [ ] **C.5** Botones de pausa y paso a paso, y velocidad ajustable.
+- [x] **C.5** Botones de pausa y paso a paso, y velocidad ajustable.
 
 ---
 
@@ -254,7 +254,7 @@ Guion sugerido (10-12 diapositivas):
 11. Cuándo vale la pena: cuando cada comprobación es cara (por ejemplo, simular hasta ese fotograma).
     Es la misma idea que `git bisect`.
 
-- [ ] **D.1** Diapositivas en `presentacion/`.
+- [x] **D.1** Diapositivas en `presentacion/`.
 - [ ] **D.2** Ensaya la demo en vivo y ten capturas de respaldo.
 
 ---
@@ -272,10 +272,10 @@ Un pull request por etapa, para que el avance quede registrado y se pueda revisa
 
 ## Criterios de terminado
 
-- [ ] `cargo test` pasa, incluido el test del caso no monótono.
-- [ ] `divergencia` genera el JSON de `piloto_1_1`.
-- [ ] La demo muestra las dos trayectorias y anima la búsqueda hasta el fotograma correcto.
-- [ ] Tu resultado coincide con `Traza::primera_diferencia` del motor.
+- [x] `cargo test` pasa, incluido el test del caso no monótono.
+- [x] `divergencia` genera el JSON de `piloto_1_1`.
+- [x] La demo muestra las dos trayectorias y anima la búsqueda hasta el fotograma correcto.
+- [x] Tu resultado coincide con `Traza::primera_diferencia` del motor.
 - [ ] Puedes explicar, sin mirar el código, por qué sin hash encadenado la binaria puede fallar.
 
 ## Extras (opcionales)
@@ -284,7 +284,7 @@ Para reforzar la explicación:
 
 - [ ] Test con 1.000 casos aleatorios: el resultado de la binaria coincide con una búsqueda lineal.
 - [ ] Test con datos reales sobre `piloto_1_1` con 5 valores de `k` distintos.
-- [ ] En la demo, un interruptor **"huella por fotograma / huella encadenada"** con un modo de datos
+- [x] En la demo, un interruptor **"huella por fotograma / huella encadenada"** con un modo de datos
   sintéticos (el caso del test B.5): con huellas sueltas la búsqueda acaba en un fotograma equivocado
   y con encadenadas acierta.
 
@@ -293,6 +293,11 @@ Más allá de la tarea:
 - [ ] Un campo en la demo para elegir `k` y regenerar el JSON en varios `k`, para compararlos.
 - [ ] Usar otras grabaciones de `grabaciones/` (`piloto_2_1`, `piloto_5_1`…) en otros niveles.
 - [ ] Contar el **coste real**: cuánto tarda simular hasta cada `mid`, comparado con simular todo.
+- [x] **Demo de bugs gráficos** (`graficos` + `demo/graficos.html`): cada fotograma de la partida se dibuja
+  con una versión correcta y con una con un bug (huecos cerca de la cámara, zonas que desaparecen en los
+  bordes o un triángulo de menos por zona) y se marcan los fotogramas que se ven distintos. Las
+  diferencias van y vienen, así que ahí no sirve la binaria sobre fotogramas; sí sirve dentro de un
+  fotograma, para encontrar el primer polígono que falta con el hash encadenado de la lista de dibujo.
 
 ## Si te atascas
 

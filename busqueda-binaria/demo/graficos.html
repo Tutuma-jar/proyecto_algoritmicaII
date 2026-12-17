@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bugs gráficos: versión correcta contra versión con bug</title>
+<style>
+  :root {
+    --fondo: #14161a; --panel: #1d2026; --borde: #2c3038; --texto: #e6e8eb; --tenue: #9aa1ab;
+    --verde: #3ecf6e; --rojo: #ff5a5a; --amarillo: #ffd23f; --magenta: #ff3df2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.45 system-ui, sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--borde); display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header a { color: #8ab8ff; font-size: 14px; }
+  .info { color: var(--tenue); font-size: 13px; }
+  main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px 20px; }
+  .vistas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .vista { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 8px; }
+  .vista h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--tenue); }
+  .vista canvas { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 4px; background: #000; }
+  .lienzo { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; }
+  #linea { width: 100%; height: 110px; display: block; cursor: pointer; }
+  aside { display: flex; flex-direction: column; gap: 12px; }
+  .caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 12px 14px; }
+  .caja h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--tenue); margin: 0 0 8px; font-weight: 600; }
+  button, select { background: #2b3040; color: var(--texto); border: 1px solid #3a4152; border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { background: #343b4f; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.principal { background: #2d5bd1; border-color: #3c6ae0; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .num { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rojo { color: var(--rojo); } .verde { color: var(--verde); }
+  pre, code { font-family: ui-monospace, Consolas, monospace; }
+  code { background: #262a33; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  pre { background: #11131a; border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; font-size: 12.5px; margin: 6px 0; white-space: pre-wrap; }
+  #pasos { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; max-height: 24vh; overflow: auto; margin: 6px 0 0; padding-left: 30px; }
+  #pasos .si { color: var(--verde); } #pasos .no { color: var(--rojo); }
+  #progreso { height: 6px; background: #0f1114; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  #progreso div { height: 100%; width: 0; background: #2d5bd1; }
+  .nota { font-size: 13px; color: var(--tenue); }
+  .nota b { color: var(--texto); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bugs gráficos</h1>
+  <button id="elegir">Cargar graficos.json</button><input type="file" id="archivo" accept=".json" hidden>
+  <label>Bug: <select id="bug">
+    <option value="recorte">Huecos cerca de la cámara</option>
+    <option value="caja">Zonas que desaparecen en los bordes</option>
+    <option value="uno_menos">Falta un triángulo por zona</option>
+  </select></label>
+  <a href="index.html">← Demo de la divergencia</a>
+  <span class="info" id="info">Genera el JSON con <code>cargo run --release --bin graficos -- salida/piloto_1_1.opgrab</code>.</span>
+</header>
+<main>
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <div class="vistas">
+      <div class="vista"><h3>Versión correcta</h3><canvas id="vC" width="320" height="240"></canvas></div>
+      <div class="vista"><h3>Versión con el bug</h3><canvas id="vB" width="320" height="240"></canvas></div>
+      <div class="vista"><h3>Diferencias (en magenta)</h3><canvas id="vD" width="320" height="240"></canvas></div>
+    </div>
+    <div class="lienzo"><canvas id="linea"></canvas></div>
+    <div class="fila">
+      <button id="antes" disabled>⏮ Diferencia anterior</button>
+      <button id="play" class="principal" disabled>▶ Reproducir</button>
+      <button id="despues" disabled>Diferencia siguiente ⏭</button>
+      <span id="foto" class="info"></span>
+    </div>
+    <div class="caja">
+      <h2>El bug, en el código</h2>
+      <pre id="codigo"></pre>
+    </div>
+  </section>
+  <aside>
+    <div class="caja">
+      <h2>Comparación de todos los fotogramas</h2>
+      <div class="fila"><span class="num rojo" id="nDif">–</span><span>fotogramas se ven distintos, de <b id="nTot">–</b></span></div>
+      <div class="info" id="tramos"></div>
+      <div id="progreso"><div></div></div>
+      <p class="nota">Cada fotograma se dibuja con las dos versiones y se comparan las imágenes píxel a píxel.
+        Las diferencias <b>aparecen y desaparecen</b> según adónde mire la cámara. Por eso aquí no sirve
+        una búsqueda binaria sobre los fotogramas: "se ve igual" no es monótono. Hay que recorrerlos todos.</p>
+    </div>
+    <div class="caja">
+      <h2>Este fotograma</h2>
+      <div id="estado" class="info">—</div>
+    </div>
+    <div class="caja">
+      <h2>¿Qué polígono falta? (búsqueda binaria)</h2>
+      <p class="nota">Dentro de un fotograma sí hay algo monótono: las listas de polígonos que dibuja cada
+        versión, con un <b>hash encadenado</b> de sus prefijos. Los prefijos coinciden hasta el primer
+        polígono que falta y difieren desde ahí.</p>
+      <button id="buscar" disabled>Buscar el primer polígono que falta</button>
+      <div id="resultado" class="nota" style="margin-top:8px"></div>
+      <ol id="pasos"></ol>
+    </div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+
+// ---------- Geometría de la cámara y el dibujo ----------
+// La cámara mira hacia (sin g, 0, cos g) con la guiñada g (4096 por vuelta), +Y hacia abajo.
+const CERCA = 32;                       // plano cercano, en unidades del mundo
+const TAN = Math.tan(37.5 * Math.PI / 180), TANV = TAN * 3 / 4;   // 75° de campo horizontal, 4:3
+const OT = 256, PASO_OT = 16;           // tabla de orden: 256 casillas de 16 unidades de profundidad
+
+const BUGS = {
+  caja: {
+    nombre: "Zonas que desaparecen",
+    codigo:
+`// La zona donde está la cámara se dibuja siempre. De las demás se mira antes si su caja
+// queda fuera de la vista (fuera de los planos izquierdo, derecho, de arriba o de abajo).
+// Correcto: los lados usan el campo de visión horizontal.
+if (cajaFuera(camara, caja, TAN_HORIZONTAL)) continue;
+// Con el bug (copiar y pegar): los lados usan el vertical, que es más estrecho.
+// Las zonas que asoman por los bordes de la pantalla desaparecen.
+if (cajaFuera(camara, caja, TAN_VERTICAL)) continue;`,
+  },
+  recorte: {
+    nombre: "Huecos cerca de la cámara",
+    codigo:
+`// Correcto: un triángulo que cruza el plano cercano se recorta (queda la parte de delante).
+if (algunVerticeDetras) poligono = recortar(triangulo);
+// Con el bug: se descarta entero. Abre huecos en el suelo y las paredes más cercanas.
+if (algunVerticeDetras) continue;`,
+  },
+  uno_menos: {
+    nombre: "Falta un triángulo por zona",
+    codigo:
+`// Correcto:
+for (let i = inicio; i < fin; i++) dibujar(tris[i]);
+// Con el bug, un error de uno: el último triángulo de cada zona nunca se dibuja.
+for (let i = inicio; i < fin - 1; i++) dibujar(tris[i]);`,
+  },
+};
+
+let datos = null, colores = [], difs = null, actual = 0, reproduciendo = null, resaltado = null;
+const $ = id => document.getElementById(id);
+
+function camara(i) {
+  const [x, y, z, g] = datos.camaras[i];
+  const a = g * 2 * Math.PI / 4096;
+  return { x, y, z, s: Math.sin(a), c: Math.cos(a) };
+}
+function aCamara(k, X, Y, Z) {
+  const dx = X - k.x, dy = Y - k.y, dz = Z - k.z;
+  return [dx * k.c - dz * k.s, dy, dx * k.s + dz * k.c];
+}
+// Sutherland–Hodgman contra el plano z = CERCA: deja la parte del triángulo delante de la cámara.
+function recortar(v) {
+  const out = [];
+  for (let i = 0; i < v.length; i++) {
+    const a = v[i], b = v[(i + 1) % v.length], ina = a[2] >= CERCA, inb = b[2] >= CERCA;
+    if (ina) out.push(a);
+    if (ina !== inb) {
+      const t = (CERCA - a[2]) / (b[2] - a[2]);
+      out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), CERCA]);
+    }
+  }
+  return out;
+}
+// La caja de cada zona: la que envuelve todos sus triángulos.
+let cajas = [];
+function calcularCajas() {
+  const caja = (desde, hasta) => {
+    const c = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let id = desde; id < hasta; id++) {
+      const t = datos.tris[id];
+      for (let v = 0; v < 9; v += 3) for (let e = 0; e < 3; e++) {
+        c[e] = Math.min(c[e], t[v + e]); c[e + 3] = Math.max(c[e + 3], t[v + e]);
+      }
+    }
+    return c;
+  };
+  cajas = datos.zonas.map((inicio, zi) => {
+    const fin = zi + 1 < datos.zonas.length ? datos.zonas[zi + 1] : datos.tris.length;
+    return { toda: caja(inicio, fin) };
+  });
+}
+// La caja queda fuera si sus 8 esquinas están del lado de fuera de un mismo plano de la vista.
+// tanLados: la tangente de medio campo de visión que se usa para los planos izquierdo y derecho.
+function cajaFuera(k, c, tanLados) {
+  const esquinas = [];
+  for (let m = 0; m < 8; m++) esquinas.push(aCamara(k, c[m & 1 ? 3 : 0], c[m & 2 ? 4 : 1], c[m & 4 ? 5 : 2]));
+  return esquinas.every(q => q[2] < CERCA) || fueraDeVista(esquinas, tanLados);
+}
+function fueraDeVista(p, tanLados = TAN) {
+  return p.every(q => q[0] > tanLados * q[2]) || p.every(q => q[0] < -tanLados * q[2]) ||
+         p.every(q => q[1] > TANV * q[2]) || p.every(q => q[1] < -TANV * q[2]);
+}
+
+// La lista de lo que se dibuja, de atrás adelante. bug = null es la versión correcta.
+function listaDeDibujo(i, bug) {
+  const k = camara(i), tris = datos.tris, zonas = datos.zonas, out = [];
+  for (let zi = 0; zi < zonas.length; zi++) {
+    const inicio = zonas[zi], fin = zi + 1 < zonas.length ? zonas[zi + 1] : tris.length;
+    // La zona donde está la cámara se dibuja siempre; las demás, solo si su caja se ve.
+    const c = cajas[zi].toda, dentro = k.x >= c[0] && k.x <= c[3] && k.z >= c[2] && k.z <= c[5];
+    if (!dentro && cajaFuera(k, c, bug === "caja" ? TANV : TAN)) continue;
+    const tope = bug === "uno_menos" ? fin - 1 : fin;
+    for (let id = inicio; id < tope; id++) {
+      const t = tris[id];
+      const v = [aCamara(k, t[0], t[1], t[2]), aCamara(k, t[3], t[4], t[5]), aCamara(k, t[6], t[7], t[8])];
+      const delante = v.filter(q => q[2] >= CERCA).length;
+      if (delante === 0) continue;
+      let pol = v;
+      if (delante < 3) {
+        if (bug === "recorte") continue;
+        pol = recortar(v);
+      }
+      if (fueraDeVista(pol)) continue;
+      let casilla = Math.floor(pol.reduce((s, q) => s + q[2], 0) / pol.length / PASO_OT);
+      if (casilla >= OT) casilla = OT - 1;
+      out.push({ id, casilla, pol });
+    }
+  }
+  out.sort((a, b) => b.casilla - a.casilla || a.id - b.id);
+  return out;
+}
+
+function dibujar(ctx, w, h, lista) {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#5b7fa8"); g.addColorStop(1, "#b9c8d6");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const f = (w / 2) / TAN;
+  for (const e of lista) {
+    ctx.beginPath();
+    e.pol.forEach((q, j) => {
+      const sx = w / 2 + q[0] * f / q[2], sy = h / 2 + q[1] * f / q[2];
+      j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+    });
+    ctx.closePath(); ctx.fillStyle = colores[e.id]; ctx.fill();
+  }
+}
+function contorno(ctx, w, h, e) {
+  const f = (w / 2) / TAN;
+  ctx.beginPath();
+  e.pol.forEach((q, j) => {
+    const sx = w / 2 + q[0] * f / q[2], sy = h / 2 + q[1] * f / q[2];
+    j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+  });
+  ctx.closePath(); ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = getVar("--amarillo"); ctx.stroke();
+}
+
+function calcularColores() {
+  colores = datos.tris.map((t, id) => {
+    const n = [t[9] / 32768, t[10] / 32768, t[11] / 32768];
+    const luz = Math.max(0, -0.35 * n[0] - 0.8 * n[1] + 0.45 * n[2]);   // luz desde arriba
+    let base = n[1] < -0.6 ? [112, 128, 92] : n[1] > 0.6 ? [96, 96, 108] : [160, 138, 108];
+    const ruido = ((Math.imul(id + 1, 2654435761) >>> 24) / 255 - 0.5) * 22;  // cada polígono, un tono
+    const k = 0.55 + 0.45 * luz;
+    return `rgb(${base.map(c => Math.max(0, Math.min(255, Math.round(c * k + ruido)))).join(",")})`;
+  });
+}
+
+// ---------- Comparación de todos los fotogramas ----------
+const W = 160, H = 120;
+const offC = Object.assign(document.createElement("canvas"), { width: W, height: H });
+const offB = Object.assign(document.createElement("canvas"), { width: W, height: H });
+const cC = offC.getContext("2d", { willReadFrequently: true }), cB = offB.getContext("2d", { willReadFrequently: true });
+
+function pixelesDistintos(a, b) {
+  let n = 0;
+  for (let i = 0; i < a.length; i += 4)
+    if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++;
+  return n;
+}
+
+let tarea = 0;
+function compararTodo() {
+  const bug = $("bug").value, total = datos.camaras.length, mia = ++tarea;
+  difs = new Int32Array(total).fill(-1);
+  let i = 0;
+  const trozo = () => {
+    if (mia !== tarea) return;               // se cambió de bug o de archivo: abandonar
+    const t0 = performance.now();
+    while (i < total && performance.now() - t0 < 30) {
+      const lc = listaDeDibujo(i, null), lb = listaDeDibujo(i, bug);
+      if (lc.length === lb.length) difs[i] = 0;   // la del bug es una sublista: misma longitud = iguales
+      else {
+        dibujar(cC, W, H, lc); dibujar(cB, W, H, lb);
+        difs[i] = pixelesDistintos(cC.getImageData(0, 0, W, H).data, cB.getImageData(0, 0, W, H).data);
+      }
+      i++;
+    }
+    $("progreso").firstChild.style.width = (100 * i / total) + "%";
+    resumen(i);
+    dibujarLinea();
+    if (i < total) setTimeout(trozo, 0);
+  };
+  trozo();
+}
+
+function tramos(hasta) {
+  const t = [];
+  for (let i = 0; i < hasta; i++) {
+    if (difs[i] > 0) {
+      if (t.length && t[t.length - 1][1] === i - 1) t[t.length - 1][1] = i;
+      else t.push([i, i]);
+    }
+  }
+  return t;
+}
+function resumen(hecho) {
+  const total = datos.camaras.length;
+  let n = 0;
+  for (let i = 0; i < hecho; i++) if (difs[i] > 0) n++;
+  $("nDif").textContent = n; $("nTot").textContent = total;
+  const t = tramos(hecho);
+  const txt = t.slice(0, 6).map(([a, b]) => a === b ? `${a}` : `${a}–${b}`).join(", ");
+  $("tramos").textContent = (hecho < total ? `Comparando… ${hecho} de ${total}. ` : "") +
+    `${t.length} tramos${t.length ? ": " + txt + (t.length > 6 ? ", …" : "") : ""}`;
+  ["antes", "despues"].forEach(id => $(id).disabled = n === 0);
+}
+
+// ---------- Vista del fotograma actual ----------
+const vC = $("vC").getContext("2d", { willReadFrequently: true }), vB = $("vB").getContext("2d", { willReadFrequently: true }), vD = $("vD").getContext("2d");
+function mostrar(i) {
+  actual = Math.max(0, Math.min(datos.camaras.length - 1, i));
+  const bug = $("bug").value;
+  const lc = listaDeDibujo(actual, null), lb = listaDeDibujo(actual, bug);
+  dibujar(vC, 320, 240, lc); dibujar(vB, 320, 240, lb);
+  const a = vC.getImageData(0, 0, 320, 240), b = vB.getImageData(0, 0, 320, 240);
+  const d = vD.createImageData(320, 240);
+  let n = 0;
+  for (let p = 0; p < a.data.length; p += 4) {
+    const distinto = a.data[p] !== b.data[p] || a.data[p + 1] !== b.data[p + 1] || a.data[p + 2] !== b.data[p + 2];
+    if (distinto) { n++; d.data[p] = 255; d.data[p + 1] = 61; d.data[p + 2] = 242; }
+    else { const gris = (a.data[p] + a.data[p + 1] + a.data[p + 2]) / 9; d.data[p] = d.data[p + 1] = d.data[p + 2] = gris; }
+    d.data[p + 3] = 255;
+  }
+  vD.putImageData(d, 0, 0);
+  if (resaltado && resaltado.foto === actual) { contorno(vC, 320, 240, resaltado.e); contorno(vD, 320, 240, resaltado.e); }
+  $("foto").textContent = `Fotograma ${datos.desde + actual} de ${datos.desde + datos.camaras.length - 1}`;
+  $("estado").innerHTML = n
+    ? `<span class="rojo">Se ven distintos</span>: ${n} píxeles cambian.<br>La versión correcta dibuja ${lc.length} polígonos y la del bug ${lb.length}.`
+    : lc.length !== lb.length
+      ? `<span class="verde">Se ven iguales</span>, aunque la del bug dibuja ${lc.length - lb.length} polígonos menos: quedan tapados por otros.`
+      : `<span class="verde">Se ven iguales</span>: las dos dibujan los mismos ${lc.length} polígonos.`;
+  $("buscar").disabled = lc.length === lb.length;
+  if (!resaltado || resaltado.foto !== actual) { $("resultado").textContent = ""; $("pasos").innerHTML = ""; }
+  dibujarLinea();
+}
+
+// ---------- Línea de tiempo ----------
+const linea = $("linea");
+function dibujarLinea() {
+  if (!datos) return;
+  const r = devicePixelRatio || 1, w = linea.clientWidth, h = linea.clientHeight;
+  if (linea.width !== Math.round(w * r)) { linea.width = Math.round(w * r); linea.height = Math.round(h * r); }
+  const ctx = linea.getContext("2d"); ctx.setTransform(r, 0, 0, r, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const izq = 16, der = w - 16, y0 = 26, alto = 50, total = datos.camaras.length;
+  const X = i => izq + (der - izq) * i / total;
+  ctx.fillStyle = "#0f1114"; ctx.fillRect(izq, y0, der - izq, alto);
+  // Una columna por píxel: rojo si algún fotograma de esa columna se ve distinto.
+  const max = Math.max(1, ...difs.filter(v => v > 0));
+  for (let x = Math.floor(izq); x < der; x++) {
+    const a = Math.floor((x - izq) / (der - izq) * total), b = Math.max(a + 1, Math.floor((x + 1 - izq) / (der - izq) * total));
+    let peor = -1;
+    for (let i = a; i < b && i < total; i++) peor = Math.max(peor, difs[i]);
+    if (peor < 0) continue;
+    if (peor === 0) { ctx.fillStyle = "#1f5a35"; ctx.fillRect(x, y0 + alto - 6, 1, 6); }
+    else {
+      const hh = 8 + (alto - 8) * Math.sqrt(peor / max);
+      ctx.fillStyle = getVar("--rojo"); ctx.fillRect(x, y0 + alto - hh, 1, hh);
+    }
+  }
+  ctx.fillStyle = "#fff"; ctx.fillRect(X(actual) - 1, y0 - 8, 2, alto + 16);
+  ctx.fillStyle = getVar("--tenue"); ctx.font = "12px system-ui"; ctx.textBaseline = "top";
+  ctx.textAlign = "left"; ctx.fillText(String(datos.desde), izq, y0 + alto + 10);
+  ctx.textAlign = "right"; ctx.fillText(String(datos.desde + total - 1), der, y0 + alto + 10);
+  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText("rojo: se ve distinto (más alto, más píxeles) · verde: igual · clic para ir", w / 2, y0 - 6);
+}
+linea.onclick = e => {
+  if (!datos) return;
+  const rc = linea.getBoundingClientRect(), izq = 16, der = rc.width - 16;
+  mostrar(Math.round((e.clientX - rc.left - izq) / (der - izq) * datos.camaras.length));
+};
+
+// ---------- Búsqueda binaria del primer polígono que falta ----------
+function fnv(h, v) {
+  for (let i = 0; i < 4; i++) { h ^= (v >>> (8 * i)) & 0xff; h = Math.imul(h, 16777619) >>> 0; }
+  return h;
+}
+function encadenar(lista) { let h = 2166136261; return lista.map(e => (h = fnv(h, e.id))); }
+function primerFalsoConPasos(lo, hi, pred) {
+  const pasos = [];
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2), v = pred(mid);
+    pasos.push({ lo, hi, mid, v });
+    if (v) lo = mid + 1; else hi = mid;
+  }
+  return { resultado: lo, pasos };
+}
+$("buscar").onclick = () => {
+  const lc = listaDeDibujo(actual, null), lb = listaDeDibujo(actual, $("bug").value);
+  const hc = encadenar(lc), hb = encadenar(lb);
+  // pred(i): el prefijo de i + 1 polígonos es el mismo en las dos listas.
+  const { resultado, pasos } = primerFalsoConPasos(0, lb.length, i => hc[i] === hb[i]);
+  const e = lc[resultado];
+  let zona = 0;
+  while (zona + 1 < datos.zonas.length && datos.zonas[zona + 1] <= e.id) zona++;
+  $("pasos").innerHTML = pasos.map(p =>
+    `<li>[${p.lo}, ${p.hi}) mid=${p.mid} → <span class="${p.v ? "si" : "no"}">${p.v ? "prefijos iguales" : "difieren"}</span></li>`).join("");
+  $("resultado").innerHTML = `Falta el polígono <b>#${e.id}</b> (zona ${zona}), el número ${resultado} de la lista. ` +
+    `Encontrado en <b>${pasos.length}</b> comprobaciones; recorriendo la lista harían falta ${resultado + 1}. ` +
+    `Está marcado en <span style="color:var(--amarillo)">amarillo</span>.`;
+  resaltado = { foto: actual, e };
+  mostrar(actual);
+};
+
+// ---------- Controles ----------
+function saltar(dir) {
+  const total = datos.camaras.length;
+  let i = actual + dir;
+  while (i >= 0 && i < total && difs[i] > 0) i += dir;      // salir del tramo actual
+  while (i >= 0 && i < total && !(difs[i] > 0)) i += dir;   // buscar el siguiente tramo
+  if (i >= 0 && i < total) mostrar(i);
+}
+$("antes").onclick = () => saltar(-1);
+$("despues").onclick = () => saltar(1);
+$("play").onclick = () => {
+  if (reproduciendo) { clearInterval(reproduciendo); reproduciendo = null; $("play").textContent = "▶ Reproducir"; return; }
+  $("play").textContent = "⏸ Pausa";
+  reproduciendo = setInterval(() => {
+    if (actual + 2 >= datos.camaras.length) { $("play").click(); return; }
+    mostrar(actual + 2);
+  }, 33);
+};
+$("bug").onchange = () => {
+  $("codigo").textContent = BUGS[$("bug").value].codigo;
+  if (datos) { resaltado = null; compararTodo(); mostrar(actual); }
+};
+$("codigo").textContent = BUGS[$("bug").value].codigo;
+$("elegir").onclick = () => $("archivo").click();
+$("archivo").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try { cargar(JSON.parse(await f.text())); } catch (err) { alert("No se pudo leer el JSON: " + err.message); }
+};
+function cargar(j) {
+  datos = j; resaltado = null;
+  calcularColores(); calcularCajas();
+  $("info").textContent = `Nivel ${j.nivel} · ${j.camaras.length} fotogramas · ${j.tris.length} triángulos de colisión (vista simplificada)`;
+  $("play").disabled = false;
+  compararTodo();
+  mostrar(0);
+}
+function getVar(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+addEventListener("resize", dibujarLinea);
+addEventListener("keydown", e => {
+  if (!datos) return;
+  if (e.key === "ArrowRight") mostrar(actual + 1);
+  if (e.key === "ArrowLeft") mostrar(actual - 1);
+});
+</script>
+</body>
+</html>
